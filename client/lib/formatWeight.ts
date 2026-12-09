@@ -10,3 +10,12 @@ export function formatKg(kg: number | string): string {
   if (!Number.isFinite(n)) return String(kg);
   return n.toLocaleString(i18n.language || "de", { maximumFractionDigits: 2 });
 }
+
+/** Translation params with every `kg` / `weight` number written by formatKg. */
+export function kgParams<T extends Record<string, unknown>>(params: T | undefined): T {
+  const out: Record<string, unknown> = { ...(params ?? {}) };
+  for (const k of ["kg", "weight"]) {
+    if (typeof out[k] === "number") out[k] = formatKg(out[k] as number);
+  }
+  return out as T;
+}

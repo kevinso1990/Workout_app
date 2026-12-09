@@ -779,7 +779,7 @@ function ExerciseProgressRow({
           {t("exerciseChart.sessionCount", { count: exercise.totalSessions })} · {formatLastUsed(exercise.lastUsed)}
           {gain > 0
             ? ` · ${t("exerciseChart.gainSinceStart", {
-                kg: gain.toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
+                kg: formatKg(gain),
               })}`
             : ""}
         </ThemedText>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback} from "react";
-import { formatKg } from "@/lib/formatWeight";
+import { formatKg, kgParams } from "@/lib/formatWeight";
 import {
   View,
   Text,
@@ -263,7 +263,7 @@ function PlateCalculatorModal({
 
           <View style={styles.plateResultSection}>
             <ThemedText style={[styles.plateLabel, { color: theme.textSecondary }]}>
-              {t("activeWorkout.plateCalc.total", { weight })}
+              {t("activeWorkout.plateCalc.total", { weight: formatKg(weight) })}
             </ThemedText>
             <View style={styles.plateResult}>
               {calculation.plates.length > 0 ? (
@@ -519,7 +519,7 @@ function WorkoutSummary({
     const prLine =
       prs.length > 0
         ? `\n${t("activeWorkout.shareText.prs", {
-            list: prs.map((pr) => `${pr.exerciseName} (${pr.weight}kg × ${pr.reps})`).join(", "),
+            list: prs.map((pr) => `${pr.exerciseName} (${formatKg(pr.weight)} kg × ${pr.reps})`).join(", "),
           })}`
         : "";
 
@@ -649,7 +649,7 @@ function WorkoutSummary({
                   <View key={pr.exerciseName} style={styles.shareCardPR}>
                     <Feather name="award" size={14} color={theme.plateMedium} />
                     <ThemedText style={styles.shareCardPRText}>
-                      {pr.exerciseName} — {pr.weight}kg × {pr.reps}
+                      {pr.exerciseName} — {formatKg(pr.weight)} kg × {pr.reps}
                     </ThemedText>
                   </View>
                 ))}
@@ -1415,7 +1415,7 @@ export default function ActiveWorkoutScreen() {
     if (!exerciseProgressionSuggestion?.contextKey) return null;
     return t(
       `activeWorkout.coach.progression.${exerciseProgressionSuggestion.contextKey}`,
-      exerciseProgressionSuggestion.contextParams ?? {},
+      kgParams(exerciseProgressionSuggestion.contextParams),
     );
   }, [exerciseProgressionSuggestion, t]);
 
@@ -1853,7 +1853,7 @@ export default function ActiveWorkoutScreen() {
     const coachLabel = progression?.contextKey
       ? t(
           `activeWorkout.coach.progression.${progression.contextKey}`,
-          progression.contextParams ?? {},
+          kgParams(progression.contextParams),
         )
       : null;
 
@@ -1882,7 +1882,7 @@ export default function ActiveWorkoutScreen() {
       progression?.confidence === "increase"
     ) {
       setNextSetCoachMessage(
-        t("activeWorkout.coach.nextSetPlusWeight", { kg: WEIGHT_SLIDER_STEP_KG }),
+        t("activeWorkout.coach.nextSetPlusWeight", { kg: formatKg(WEIGHT_SLIDER_STEP_KG) }),
       );
     } else if (coachLabel) {
       setNextSetCoachMessage(coachLabel);
@@ -2766,6 +2766,9 @@ export default function ActiveWorkoutScreen() {
                         </ThemedText>
                       )}
                       <View style={styles.exerciseMeta}>
+                        {/* Imported exercises often carry no muscle group: an
+                            empty row here left a blank line under the name. */}
+                        {supersetLabel || translateMuscleGroup(t, exercise.muscleGroup) ? (
                         <View style={styles.metaTopRow}>
                           {supersetLabel ? (
                             <ThemedText
@@ -2788,6 +2791,7 @@ export default function ActiveWorkoutScreen() {
                             {translateMuscleGroup(t, exercise.muscleGroup)}
                           </ThemedText>
                         </View>
+                        ) : null}
                         <ThemedText
                           style={[styles.targetSetsLine, { color: theme.text }]}
                           numberOfLines={1}
