@@ -496,7 +496,8 @@
         "volumeProtectionDeload": "Du lagst deutlich unter dem Wdh.-Ziel – heute etwa {{percent}} % weniger Gewicht.",
         "conservativeMode": "Du hast die letzten Zielgewichte angepasst – heute bleiben wir konservativ (noch {{cycles}} Einheit(en)).",
         "standardIncrease": "Letzte Einheit lief gut – ein kleiner Schritt nach oben (+{{kg}} kg) ist drin.",
-        "standardHold": "Du hast das Wdh.-Ziel getroffen – Gewicht heute stabil halten.",
+        "standardHold": "Gleiches Gewicht wie letztes Mal – heute {{reps}} Wdh. in jedem Satz anpeilen.",
+        "holdBeforeJump": "Ziel geschafft. Der nächste Schritt ist groß (+{{kg}} kg) – heute {{reps}} Wdh. pro Satz, ab {{earn}} geht es hoch.",
         "standardDecrease": "Die Wiederholungen lagen unter dem Ziel – leichte Entlastung heute."
       }
     },

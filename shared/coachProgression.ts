@@ -11,6 +11,7 @@ export type ProgressionContextKey =
   | "conservativeMode"
   | "standardIncrease"
   | "standardHold"
+  | "holdBeforeJump"
   | "standardDecrease";
 
 export interface LoggedSetSnapshot {
@@ -296,7 +297,9 @@ export function computeAdaptiveProgression(
     recommendedWeight = wPrev;
     recommendedReps = Math.min(earnJump, Math.max(lo, worst + 1));
     confidence = "hold";
-    contextKey = "standardHold";
+    // Hit the range but the next weight is a big jump (kettlebell 32 → 36):
+    // say so, instead of "you hit the target" with no visible reason to wait.
+    contextKey = allSetsDone && worst >= hi && bigJump ? "holdBeforeJump" : "standardHold";
     reason = `Worst set hit ${worst} reps — same weight, aim for ${recommendedReps}`;
   } else {
     recommendedWeight = stepLoad(gear, wPrev, -1);
@@ -315,7 +318,9 @@ export function computeAdaptiveProgression(
     contextParams:
       contextKey === "standardIncrease"
         ? { kg: Math.round((recommendedWeight - wPrev) * 100) / 100 }
-        : undefined,
+        : contextKey === "standardHold" || contextKey === "holdBeforeJump"
+          ? { reps: recommendedReps, earn: earnJump, kg: Math.round((stepLoad(gear, wPrev, 1) - wPrev) * 100) / 100 }
+          : undefined,
     reason,
     suggestedWeightKg: recommendedWeight,
     previousWorkingWeightKg: wPrev,

@@ -595,7 +595,8 @@
         "volumeProtectionDeload": "You fell short of the rep target last session — easing off by about {{percent}}% today.",
         "conservativeMode": "You customized recent targets — today's recommendation stays conservative ({{cycles}} session(s) left).",
         "standardIncrease": "Last session looked strong — a small step up (+{{kg}} kg) is on the table.",
-        "standardHold": "You hit the rep target — holding weight steady today.",
+        "standardHold": "Same weight as last time – aim for {{reps}} reps in every set today.",
+        "holdBeforeJump": "Target hit. The next step is a big one (+{{kg}} kg) – {{reps}} reps per set today, up at {{earn}}.",
         "standardDecrease": "Reps ran short of target — a slight deload today."
       }
     },

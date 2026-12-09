@@ -95,6 +95,16 @@ describe("big jumps (kettlebell, light dumbbells, cable stacks)", () => {
     expect(r.recommendedReps).toBe(10);
   });
 
+  it("says why it holds: reps short, or a big jump ahead", () => {
+    const short = next("Kettlebell Romanian Deadlift", "10", sets(32, 9, 9, 8))!;
+    expect(short.contextKey).toBe("standardHold");
+    expect(short.contextParams).toMatchObject({ reps: 10 });
+    const jump = next("Kettlebell Goblet Squat", "10", sets(16, 10, 10, 10))!;
+    expect(jump.contextKey).toBe("holdBeforeJump");
+    expect(jump.contextParams).toEqual({ reps: 11, earn: 12, kg: 4 });
+    expect(next("Kniebeuge", "8", sets(80, 7, 7, 6))!.contextKey).toBe("standardHold");
+  });
+
   it("steps back only when the jump clearly failed", () => {
     expect(next("Kettlebell Bulgarian Split Squat", "8", sets(20, 4, 4, 3))!.recommendedWeight).toBe(16);
   });
