@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addToCount, addToWeight, applyPadKey, displayNumber } from "@/lib/numberPad";
+import { addToCount, addToWeight, applyPadKey, displayNumber, weightAdjustments } from "@/lib/numberPad";
 
 const weight = (current: string, keys: Parameters<typeof applyPadKey>[1][], fresh = true) =>
   keys.reduce((v, k, i) => applyPadKey(v, k, { decimal: true, fresh: fresh && i === 0 }), current);
@@ -45,4 +45,23 @@ describe("quick adjust", () => {
 it("writes the decimal the German way", () => {
   expect(displayNumber("62.5", "de")).toBe("62,5");
   expect(displayNumber("62.5", "en")).toBe("62.5");
+});
+
+describe("weightAdjustments", () => {
+  it("steps to weights that exist for the gear", () => {
+    expect(weightAdjustments("kettlebell", "32")).toEqual([-4, 4, 8]);
+    expect(weightAdjustments("dumbbell", "8")).toEqual([-1, 1, 2]);
+    expect(weightAdjustments("dumbbell", "22")).toEqual([-2, 2, 4]);
+    expect(weightAdjustments("machine", "50")).toEqual([-5, 5, 10]);
+    expect(weightAdjustments("barbell", "92,5")).toEqual([-2.5, 2.5, 5]);
+  });
+
+  it("snaps an odd weight onto the next real one", () => {
+    expect(weightAdjustments("kettlebell", "33")).toEqual([-1, 3, 7]);
+  });
+
+  it("keeps 2,5 steps without known gear, and drops a step that goes nowhere", () => {
+    expect(weightAdjustments(undefined, "10")).toEqual([-2.5, 2.5, 5]);
+    expect(weightAdjustments("kettlebell", "48")).toEqual([-8]);
+  });
 });

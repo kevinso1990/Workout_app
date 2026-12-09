@@ -139,7 +139,7 @@ import { repsMeetsTarget } from "@/lib/coachHelpers";
 import { toast } from "@/lib/toast";
 import { consumeFirstUseHint } from "@/lib/firstUseHint";
 import { NativeToastHost } from "@/components/NativeToastHost";
-import { computeAdaptiveProgression } from "@shared/coachProgression";
+import { computeAdaptiveProgression, gearFor } from "@shared/coachProgression";
 import {
   buildExerciseCoachMeta,
   clearConservativeModeForExercise,
@@ -2969,6 +2969,7 @@ export default function ActiveWorkoutScreen() {
                             ? String(exercise.targetReps)
                             : exercise.reps
                         }
+                        gear={gearFor(exercise.name, exercise.equipment)}
                         progressionWeight={progression?.recommendedWeight ?? null}
                         progressionReps={progression?.recommendedReps ?? null}
                         onActivate={() => activateSet(exIdx, setIdx)}

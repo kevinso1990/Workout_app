@@ -23,7 +23,8 @@ import {
   clampAndFormatWeightExact,
   targetRepsPrefill,
 } from "@/lib/activeWorkoutSetFormat";
-import { addToCount, addToWeight, applyPadKey, displayNumber, type PadKey } from "@/lib/numberPad";
+import { addToCount, addToWeight, applyPadKey, displayNumber, weightAdjustments, type PadKey } from "@/lib/numberPad";
+import { stepLoad, type Gear } from "@shared/coachProgression";
 import { formatKg } from "@/lib/formatWeight";
 import { NumberPadSheet, type PadField } from "@/components/workout/NumberPadSheet";
 
@@ -615,6 +616,8 @@ export function HevySetRow({
 }
 
 export type HevySetRowWithPrefillProps = HevySetRowProps & {
+  /** The exercise's gear: steppers and quick steps land on weights that exist. */
+  gear?: Gear;
   progressionWeight?: number | null;
   progressionReps?: number | null;
 };
@@ -713,7 +716,11 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
     (dir: 1 | -1) => {
       const current = draftRef.current.weight;
       const base = parseFloat(String(current).replace(",", ".")) || 0;
-      const next = Math.max(0, base + dir * WEIGHT_STEP_KG);
+      const gear = props.gear;
+      const next =
+        gear && gear !== "other"
+          ? stepLoad(gear, base, dir)
+          : Math.max(0, base + dir * WEIGHT_STEP_KG);
       const formatted = clampAndFormatWeightExact(String(next));
       // At the floor (or a clamped ceiling) nothing moves — don't buzz for a
       // step that didn't happen.
@@ -724,7 +731,7 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
       onUpdate({ weight: formatted });
       Haptics.selectionAsync();
     },
-    [onUpdate],
+    [onUpdate, props.gear],
   );
 
   const stepReps = useCallback(
@@ -835,6 +842,7 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
           }}
           onKey={padKey}
           onAdjust={padAdjust}
+          weightSteps={weightAdjustments(props.gear, draft.weight)}
           onNext={() => {
             commitDraft();
             setPad({ field: "reps", fresh: true });

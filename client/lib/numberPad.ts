@@ -1,3 +1,4 @@
+import { stepLoad, type Gear } from "@shared/coachProgression";
 /** A key of the workout number pad. "." is the decimal key, "back" deletes. */
 export type PadKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "." | "back";
 
@@ -45,4 +46,20 @@ export function addToCount(current: string, delta: number): string {
 /** "62.5" shown the way the language writes it ("62,5" in German). */
 export function displayNumber(value: string, language: string): string {
   return language.startsWith("de") ? value.replace(".", ",") : value;
+}
+
+/**
+ * Quick-step buttons for the weight field, as deltas from `current`: one
+ * loadable weight down, one and two up. A kettlebell at 32 offers −4/+4/+8
+ * (28, 36, 40), a dumbbell at 8 −1/+1/+2, a machine −5/+5/+10. Without known
+ * gear: −2,5/+2,5/+5. Fixed 2.5 steps put a 32 kg bell on 34.5.
+ */
+export function weightAdjustments(gear: Gear | undefined, current: string): number[] {
+  if (!gear || gear === "other") return [-2.5, 2.5, 5];
+  const w = parseFloat(String(current).replace(",", ".")) || 0;
+  const up1 = stepLoad(gear, w, 1);
+  const up2 = stepLoad(gear, up1, 1);
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const deltas = [r(stepLoad(gear, w, -1) - w), r(up1 - w), r(up2 - w)];
+  return deltas.filter((d, i) => d !== 0 && deltas.indexOf(d) === i);
 }

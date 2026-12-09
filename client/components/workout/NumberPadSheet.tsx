@@ -32,6 +32,7 @@ export function NumberPadSheet({
   onSelectField,
   onKey,
   onAdjust,
+  weightSteps,
   onNext,
   onLog,
   onClose,
@@ -48,6 +49,8 @@ export function NumberPadSheet({
   onSelectField: (field: PadField) => void;
   onKey: (key: PadKey) => void;
   onAdjust: (delta: number) => void;
+  /** Weight quick steps (deltas) for this exercise's gear; see weightAdjustments. */
+  weightSteps?: number[];
   onNext: () => void;
   onLog: () => void;
   onClose: () => void;
@@ -64,7 +67,7 @@ export function NumberPadSheet({
     onKey(key);
   };
 
-  const adjustments = decimal ? [-2.5, 2.5, 5] : [-1, 1];
+  const adjustments = decimal ? (weightSteps ?? [-2.5, 2.5, 5]) : [-1, 1];
 
   const valueBox = (which: PadField, label: string, value: string) => {
     const active = field === which;
