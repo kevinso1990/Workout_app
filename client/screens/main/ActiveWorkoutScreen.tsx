@@ -34,6 +34,11 @@ import {
 import { isBodyweightExercise } from "@/lib/exerciseBodyweight";
 import { translateMuscleGroup, isHoldExercise } from "@/lib/exerciseTaxonomy";
 import { findNextCircuitTarget } from "@/lib/circuitMode";
+import { lastPerformanceFor } from "@/lib/lastPerformance";
+import { showActionSheet } from "@/lib/actionSheet";
+
+/** Pauses offered by the header's rest chip, seconds. */
+const REST_CHOICES = [45, 60, 90, 120, 180];
 import { translateDayName } from "@/lib/dayNameLabel";
 import { syncMobilityReminders } from "@/lib/mobilityReminders";
 import { HEVY } from "@/constants/hevyLayout";
@@ -831,7 +836,7 @@ export default function ActiveWorkoutScreen() {
   );
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<ActiveWorkoutRouteProp>();
@@ -888,9 +893,8 @@ export default function ActiveWorkoutScreen() {
   const [restTotal, setRestTotal] = useState<number | null>(null);
   /** null = follow the default (open until the first set is done). */
   const [warmupExpanded, setWarmupExpanded] = useState<boolean | null>(null);
-  // Rest timer and circuit mode are set once per workout at most; they sat
-  // as a pill row above the sets and pushed the first input below the fold.
-  const [showOptions, setShowOptions] = useState(false);
+  // Pause chosen for an exercise during this workout (header chip), seconds.
+  const [restOverrides, setRestOverrides] = useState<Record<string, number>>({});
   // The active set row registers its check here so the wide footer button can
   // log the set — the one action repeated all session long.
   const activeSetCheck = useRef<(() => void) | null>(null);
@@ -934,9 +938,15 @@ export default function ActiveWorkoutScreen() {
     return 90; // default: muscle / build_muscle
   }, [fitnessGoals]);
 
-  /** The plan's pause for this exercise ("90 Sek Pause") wins over the goal default. */
-  const restFor = (exercise: Exercise | undefined): number =>
-    exercise?.restSeconds && exercise.restSeconds > 0 ? exercise.restSeconds : restDuration;
+  /**
+   * The pause picked in the header for this exercise wins, then the plan's
+   * own ("90 Sek Pause"), then the goal default.
+   */
+  const restFor = (exercise: Exercise | undefined): number => {
+    const picked = exercise ? restOverrides[exercise.id] : undefined;
+    if (picked) return picked;
+    return exercise?.restSeconds && exercise.restSeconds > 0 ? exercise.restSeconds : restDuration;
+  };
 
   const animatedButtonStyle = useAnimatedStyle(() => ({
     transform: [{ scale: buttonScale.value }],
@@ -1282,10 +1292,10 @@ export default function ActiveWorkoutScreen() {
 
       const day = targetPlan.days[route.params.dayIndex];
 
-      const lastSession = history.find(
-        (s) => s.planId === targetPlan.id && s.dayName === day.dayName,
-      );
-      const lastEpList = lastSession?.exerciseProgress ?? [];
+      // Each exercise's last time, in any plan or on any day — not only this
+      // day of this plan, which left a lift done on another day without a
+      // weight to start from.
+      const lastEpList = lastPerformanceFor(day.exercises, history);
 
       const coachStates = await getCoachStatesForExercises(
         day.exercises.map((e) => e.name),
@@ -1338,11 +1348,7 @@ export default function ActiveWorkoutScreen() {
       });
       setProgress(initialProgress);
 
-      if (lastSession?.exerciseProgress) {
-        setLastWeekProgress(lastSession.exerciseProgress);
-      } else {
-        setLastWeekProgress([]);
-      }
+      setLastWeekProgress(lastEpList);
     } catch (error) {
       console.error("Error loading:", error);
     }
@@ -1726,6 +1732,66 @@ export default function ActiveWorkoutScreen() {
     [swapTargetIndex, handleSwapExercise, handleAddExercise, setMeasure],
   );
 
+  /** The exercise's own menu: swap, variant, measure, move. */
+  const openExerciseMenu = (exIdx: number, isHold: boolean) => {
+    const exercises = plan?.days[route.params.dayIndex]?.exercises ?? [];
+    const exercise = exercises[exIdx];
+    if (!exercise) return;
+    Haptics.selectionAsync();
+    const options = [
+      {
+        label: t("activeWorkout.exerciseMenu.swap"),
+        onPress: () => openSwapPicker(exIdx, exercise.muscleGroup),
+      },
+      {
+        label: t("activeWorkout.exerciseMenu.variant"),
+        onPress: () => setVariantIndex(exIdx),
+      },
+      {
+        // Reps with weight or a hold in seconds — the name only guesses.
+        label: t(isHold ? "activeWorkout.measure.toWeight" : "activeWorkout.measure.toTime"),
+        onPress: () => void setMeasure(exercise.name, isHold ? "weight" : "time"),
+      },
+      ...(exIdx > 0
+        ? [{ label: t("activeWorkout.moveExerciseUp"), onPress: () => moveExerciseInWorkout(exIdx, -1) }]
+        : []),
+      ...(exIdx < exercises.length - 1
+        ? [{ label: t("activeWorkout.moveExerciseDown"), onPress: () => moveExerciseInWorkout(exIdx, 1) }]
+        : []),
+    ];
+    showActionSheet({
+      title: localizeName(exercise.name),
+      options,
+      cancelLabel: t("common.cancel"),
+    });
+  };
+
+  /** Header chip: the pause after a set of the current exercise, or off. */
+  const openRestPicker = () => {
+    Haptics.selectionAsync();
+    const exercise = plan?.days[route.params.dayIndex]?.exercises[currentExerciseIndex];
+    const pick = (seconds: number) => {
+      if (exercise) setRestOverrides((prev) => ({ ...prev, [exercise.id]: seconds }));
+      if (!restTimerEnabled) void persistRestTimerPreference(true);
+    };
+    showActionSheet({
+      title: t("activeWorkout.restPickerTitle"),
+      message: exercise ? localizeName(exercise.name) : undefined,
+      options: [
+        ...REST_CHOICES.map((seconds) => ({
+          label: formatClock(seconds),
+          onPress: () => pick(seconds),
+        })),
+        {
+          label: t("activeWorkout.restPickerOff"),
+          destructive: true,
+          onPress: () => void persistRestTimerPreference(false),
+        },
+      ],
+      cancelLabel: t("common.cancel"),
+    });
+  };
+
   const persistRestTimerPreference = async (value: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRestTimerEnabled(value);
@@ -1959,50 +2025,6 @@ export default function ActiveWorkoutScreen() {
     if (firstOpen >= 0) activateSet(exerciseIndex, firstOpen);
     scheduleActiveWorkoutAutosave();
   };
-
-  // Session settings are secondary to the exercise — small pills, not two
-  // full-width cards competing with it for attention.
-  const renderHeaderToggle = (opts: {
-    label: string;
-    hint: string;
-    icon: React.ComponentProps<typeof Feather>["name"];
-    value: boolean;
-    onChange: (value: boolean) => void;
-    testID: string;
-  }) => (
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync();
-        opts.onChange(!opts.value);
-      }}
-      style={({ pressed }) => [
-        styles.headerPill,
-        opts.value
-          ? { backgroundColor: theme.ironElevated3, borderColor: theme.ironElevated3 }
-          : { borderColor: theme.border },
-        pressed && { opacity: 0.7 },
-      ]}
-      hitSlop={6}
-      testID={opts.testID}
-      accessibilityRole="switch"
-      accessibilityLabel={opts.label}
-      accessibilityHint={opts.hint}
-      accessibilityState={{ checked: opts.value }}
-    >
-      <Feather name={opts.icon} size={13} color={opts.value ? theme.text : theme.textSecondary} />
-      <ThemedText
-        style={[styles.headerPillLabel, { color: opts.value ? theme.text : theme.textSecondary }]}
-        numberOfLines={1}
-      >
-        {opts.label}
-      </ThemedText>
-      <ThemedText
-        style={[styles.headerPillState, { color: opts.value ? theme.primary : theme.textSecondary }]}
-      >
-        {opts.value ? t("common.on") : t("common.off")}
-      </ThemedText>
-    </Pressable>
-  );
 
   // Mirror the workout onto the lock screen / Dynamic Island. Re-sent on every
   // set, exercise and rest change; the countdown itself runs natively, so it
@@ -2374,63 +2396,68 @@ export default function ActiveWorkoutScreen() {
               >
                 {translateDayName(t, day.dayName)}
               </ThemedText>
-              <View style={styles.timerBadge}>
-                <Feather
-                  name="clock"
-                  size={12}
-                  color={theme.primary}
-                />
-                <ThemedText
-                  style={[
-                    styles.timerBadgeText,
-                    { color: theme.primary },
+              {/* The workout's clocks and its two settings in one line, all
+                  in view: session time, the pause after a set, circuit order.
+                  They used to hide behind "…" or fill a row of their own. */}
+              <View style={styles.headerChips}>
+                <View style={styles.timerBadge}>
+                  <Feather name="clock" size={12} color={theme.textSecondary} />
+                  <ThemedText style={[styles.timerBadgeText, { color: theme.text }]}>
+                    {formatClock(elapsedTime)}
+                  </ThemedText>
+                </View>
+                <Pressable
+                  onPress={openRestPicker}
+                  hitSlop={8}
+                  style={({ pressed }) => [
+                    styles.headerChip,
+                    { borderColor: theme.controlOutline },
+                    pressed && { opacity: 0.7 },
                   ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("activeWorkout.restChipA11y")}
+                  testID="button-rest-chip"
                 >
-                  {formatClock(elapsedTime)}
-                </ThemedText>
+                  <Feather name="watch" size={12} color={theme.text} />
+                  <ThemedText style={[styles.headerChipText, { color: theme.text }]}>
+                    {restTimerEnabled
+                      ? t("activeWorkout.restChip", { time: formatClock(restFor(day.exercises[currentExerciseIndex])) })
+                      : t("activeWorkout.restChipOff")}
+                  </ThemedText>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    const on = !circuitMode;
+                    setCircuitMode(on);
+                    // Explain the mode at the moment it's tried.
+                    toast.info(t(on ? "activeWorkout.circuitOnHint" : "activeWorkout.circuitOffHint"));
+                  }}
+                  hitSlop={8}
+                  style={({ pressed }) => [
+                    styles.headerChip,
+                    circuitMode
+                      ? { backgroundColor: theme.chalk, borderColor: theme.chalk }
+                      : { borderColor: theme.controlOutline },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  accessibilityRole="switch"
+                  accessibilityLabel={t("activeWorkout.circuitMode")}
+                  accessibilityHint={t("activeWorkout.circuitModeHint")}
+                  accessibilityState={{ checked: circuitMode }}
+                  testID="switch-circuit-mode"
+                >
+                  <Feather name="refresh-cw" size={12} color={circuitMode ? theme.onChalk : theme.text} />
+                  <ThemedText style={[styles.headerChipText, { color: circuitMode ? theme.onChalk : theme.text }]}>
+                    {t("activeWorkout.circuitChip")}
+                  </ThemedText>
+                </Pressable>
               </View>
             </View>
-            {/* Same width as the back button, so the title stays centred. */}
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowOptions((v) => !v);
-              }}
-              style={styles.backButton}
-              testID="button-workout-options"
-              accessibilityRole="button"
-              accessibilityLabel={t("activeWorkout.options")}
-              accessibilityState={{ expanded: showOptions }}
-            >
-              <Feather name="more-horizontal" size={22} color={theme.text} />
-            </Pressable>
+            {/* Mirrors the back button's width so the title stays centred. */}
+            <View style={styles.headerSideSpacer} />
           </View>
 
-          {showOptions ? (
-          <View style={styles.headerToggleRow}>
-            {renderHeaderToggle({
-              label: t("activeWorkout.restTimer"),
-              hint: t("activeWorkout.restTimerHint"),
-              icon: "clock",
-              value: restTimerEnabled,
-              onChange: persistRestTimerPreference,
-              testID: "switch-rest-timer-header",
-            })}
-            {renderHeaderToggle({
-              label: t("activeWorkout.circuitMode"),
-              hint: t("activeWorkout.circuitModeHint"),
-              icon: "refresh-cw",
-              value: circuitMode,
-              onChange: (on) => {
-                setCircuitMode(on);
-                // Explain the mode at the moment it's tried — "An/Aus" alone
-                // doesn't say what changes.
-                toast.info(t(on ? "activeWorkout.circuitOnHint" : "activeWorkout.circuitOffHint"));
-              },
-              testID: "switch-circuit-mode",
-            })}
-          </View>
-          ) : null}
 
           <View style={styles.progressBarContainer}>
             <View
@@ -2714,13 +2741,13 @@ export default function ActiveWorkoutScreen() {
                           style={styles.exerciseNameRow}
                           testID={`button-rename-exercise-${exIdx}`}
                         >
-                          <ThemedText style={[styles.exerciseName, styles.exerciseNameFlex]}>
+                          <ThemedText style={[styles.exerciseName, styles.exerciseNameFlex]} numberOfLines={2}>
                             {localizeName(exercise.name)}
                           </ThemedText>
                           <Feather name="edit-2" size={14} color={theme.textSecondary} style={styles.exerciseNameEdit} />
                         </Pressable>
                       ) : (
-                        <ThemedText style={styles.exerciseName}>
+                        <ThemedText style={styles.exerciseName} numberOfLines={2}>
                           {localizeName(exercise.name)}
                         </ThemedText>
                       )}
@@ -2766,61 +2793,28 @@ export default function ActiveWorkoutScreen() {
                           )}
                           {exercise.perSide ? t("activeWorkout.perSideSuffix") : ""}
                         </ThemedText>
-                        {/* Reps with weight or a hold in seconds — the name
-                            only guesses, and a hyperextension can be either.
-                            The choice is remembered for this exercise. */}
-                        <View style={styles.exercisePillRow}>
-                        <Pressable
-                          onPress={() => {
-                            Haptics.selectionAsync();
-                            void setMeasure(exercise.name, isHold ? "weight" : "time");
-                          }}
-                          hitSlop={6}
-                          style={[styles.measureToggle, { borderColor: theme.controlOutline }]}
-                          accessibilityRole="button"
-                          testID={`button-measure-${exIdx}`}
-                        >
-                          <Feather name={isHold ? "hash" : "clock"} size={12} color={theme.textSecondary} />
-                          <ThemedText style={[styles.measureToggleText, { color: theme.textSecondary }]}>
-                            {t(isHold ? "activeWorkout.measure.toWeight" : "activeWorkout.measure.toTime")}
-                          </ThemedText>
-                        </Pressable>
-                        {/* Weight vest on, a band, kettlebells instead of the
-                            trap bar — written down with today's sets. */}
-                        <Pressable
-                          onPress={() => {
-                            Haptics.selectionAsync();
-                            setVariantIndex(exIdx);
-                          }}
-                          hitSlop={6}
-                          style={[
-                            styles.measureToggle,
-                            hasVariant(ep.variant)
-                              ? { backgroundColor: theme.chalk, borderColor: theme.chalk }
-                              : { borderColor: theme.controlOutline },
-                          ]}
-                          accessibilityRole="button"
-                          testID={`button-variant-${exIdx}`}
-                        >
-                          <Feather
-                            name="sliders"
-                            size={12}
-                            color={hasVariant(ep.variant) ? theme.onChalk : theme.textSecondary}
-                          />
-                          <ThemedText
-                            style={[
-                              styles.measureToggleText,
-                              styles.variantText,
-                              { color: hasVariant(ep.variant) ? theme.onChalk : theme.textSecondary },
-                            ]}
-                            numberOfLines={1}
+                        {/* A variant in use stays in view; setting one is in
+                            the exercise menu. */}
+                        {hasVariant(ep.variant) ? (
+                          <Pressable
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              setVariantIndex(exIdx);
+                            }}
+                            hitSlop={6}
+                            style={[styles.measureToggle, styles.variantChip, { backgroundColor: theme.chalk, borderColor: theme.chalk }]}
+                            accessibilityRole="button"
+                            testID={`button-variant-${exIdx}`}
                           >
-                            {hasVariant(ep.variant)
-                              ? variantSummary(t, ep.variant)
-                              : t("activeWorkout.variant.button")}
-                          </ThemedText>
-                        </Pressable>
-                        </View>
+                            <Feather name="sliders" size={12} color={theme.onChalk} />
+                            <ThemedText
+                              style={[styles.measureToggleText, styles.variantText, { color: theme.onChalk }]}
+                              numberOfLines={1}
+                            >
+                              {variantSummary(t, ep.variant)}
+                            </ThemedText>
+                          </Pressable>
+                        ) : null}
                         {!hasVariant(ep.variant) && hasVariant(lastWeekExercise?.variant) ? (
                           <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
                             {t("activeWorkout.variant.lastTime", {
@@ -2829,10 +2823,27 @@ export default function ActiveWorkoutScreen() {
                           </ThemedText>
                         ) : null}
                         {lastTop ? (
-                          <View style={styles.topSetRow} testID={`top-set-${exIdx}`}>
-                            <ThemedText style={[styles.topSetText, { color: theme.chalkDim }]}>
-                              {t("activeWorkout.topSet.last", { set: formatTop(lastTop) })}
+                          // What to beat, where the eye already is: last
+                          // time's best set, then today's target or result.
+                          <View style={[styles.topSetRow, { backgroundColor: theme.well }]} testID={`top-set-${exIdx}`}>
+                            <ThemedText style={[styles.topSetLabel, { color: theme.chalkDim }]}>
+                              {t("activeWorkout.topSet.lastLabel")}
                             </ThemedText>
+                            <ThemedText style={[styles.topSetText, { color: theme.text }]}>
+                              {formatTop(lastTop)}
+                            </ThemedText>
+                            {!todayTop && progression?.recommendedWeight ? (
+                              <>
+                                <Feather name="arrow-right" size={13} color={theme.chalkDim} />
+                                <ThemedText style={[styles.topSetText, { color: theme.text }]}>
+                                  {t("activeWorkout.topSet.target", {
+                                    set: `${progression.recommendedWeight.toLocaleString(i18n.language, { maximumFractionDigits: 2 })} kg${
+                                      progression.recommendedReps ? ` × ${progression.recommendedReps}` : ""
+                                    }`,
+                                  })}
+                                </ThemedText>
+                              </>
+                            ) : null}
                             {todayTop ? (
                               <>
                                 <Feather
@@ -2868,80 +2879,6 @@ export default function ActiveWorkoutScreen() {
                       </View>
                     </View>
 
-                    <View style={styles.exerciseReorderCol}>
-                      <Pressable
-                        onPress={() => moveExerciseInWorkout(exIdx, -1)}
-                        disabled={exIdx === 0}
-                        hitSlop={6}
-                        style={({ pressed }) => [
-                          styles.exerciseReorderBtn,
-                          pressed && exIdx > 0 && styles.exerciseReorderBtnPressed,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("activeWorkout.moveExerciseUp")}
-                        accessibilityState={{ disabled: exIdx === 0 }}
-                        testID={`button-move-exercise-up-${exIdx}`}
-                      >
-                        <Feather
-                          name="chevron-up"
-                          size={18}
-                          color={
-                            exIdx === 0
-                              ? theme.textSecondary + "44"
-                              : theme.text
-                          }
-                        />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => moveExerciseInWorkout(exIdx, 1)}
-                        disabled={exIdx === day.exercises.length - 1}
-                        hitSlop={6}
-                        style={({ pressed }) => [
-                          styles.exerciseReorderBtn,
-                          pressed &&
-                            exIdx < day.exercises.length - 1 &&
-                            styles.exerciseReorderBtnPressed,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("activeWorkout.moveExerciseDown")}
-                        accessibilityState={{
-                          disabled: exIdx === day.exercises.length - 1,
-                        }}
-                        testID={`button-move-exercise-down-${exIdx}`}
-                      >
-                        <Feather
-                          name="chevron-down"
-                          size={18}
-                          color={
-                            exIdx === day.exercises.length - 1
-                              ? theme.textSecondary + "44"
-                              : theme.text
-                          }
-                        />
-                      </Pressable>
-                      <Pressable
-                        onPress={() => openSwapPicker(exIdx, exercise.muscleGroup)}
-                        hitSlop={6}
-                        style={({ pressed }) => [
-                          styles.exerciseSwapBtn,
-                          pressed && styles.exerciseReorderBtnPressed,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("activeWorkout.swapExercise")}
-                        testID={`button-swap-exercise-${exIdx}`}
-                      >
-                        <Feather name="repeat" size={16} color={theme.text} />
-                        {/* The bare cycle arrows didn't say "swap this
-                            exercise" to anyone seeing them for the first time. */}
-                        <ThemedText
-                          style={[styles.exerciseSwapLabel, { color: theme.textSecondary }]}
-                          numberOfLines={1}
-                        >
-                          {t("activeWorkout.swapShort")}
-                        </ThemedText>
-                      </Pressable>
-                    </View>
-
                     <ExerciseDbThumb
                       exerciseName={exercise.name}
                       style={[
@@ -2958,6 +2895,19 @@ export default function ActiveWorkoutScreen() {
                       }}
                       testID={`button-exercise-thumbnail-${exIdx}`}
                     />
+                    {/* Everything done to an exercise now and then — swap,
+                        variant, seconds or weight, order — in one menu, the
+                        way iOS lifting apps do it. It was six controls. */}
+                    <Pressable
+                      onPress={() => openExerciseMenu(exIdx, isHold)}
+                      hitSlop={8}
+                      style={({ pressed }) => [styles.exerciseMenuBtn, pressed && styles.exerciseReorderBtnPressed]}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("activeWorkout.exerciseMenu.a11y", { name: localizeName(exercise.name) })}
+                      testID={`button-exercise-menu-${exIdx}`}
+                    >
+                      <Feather name="more-horizontal" size={20} color={theme.text} />
+                    </Pressable>
                   </View>
                 </View>
                 </Swipeable>
@@ -3335,11 +3285,6 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   variantText: {
     flexShrink: 1,
   },
-  exercisePillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: Spacing.sm,
-  },
   exerciseNameRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -3409,11 +3354,45 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     textAlign: "center",
     width: "100%",
   },
+  headerSideSpacer: {
+    width: 40,
+  },
+  exerciseMenuBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: Spacing.xs,
+  },
+  variantChip: {
+    alignSelf: "flex-start",
+    marginTop: Spacing.xs,
+  },
+  headerChips: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    marginTop: 6,
+  },
+  headerChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  headerChipText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
   timerBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: 2,
   },
   timerBadgeText: {
     fontSize: 13,
@@ -3487,37 +3466,8 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     fontSize: 11,
     fontWeight: "500",
   },
-  exerciseReorderCol: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    flexShrink: 0,
-    ...(Platform.OS === "web" ? ({ touchAction: "none" } as object) : {}),
-  },
-  exerciseReorderBtn: {
-    width: 32,
-    height: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: BorderRadius.sm,
-    ...(Platform.OS === "web"
-      ? ({ touchAction: "none", userSelect: "none" } as object)
-      : {}),
-  },
   exerciseReorderBtnPressed: {
     opacity: 0.55,
-  },
-  exerciseSwapBtn: {
-    minWidth: 32,
-    paddingVertical: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: BorderRadius.sm,
-    gap: 1,
-  },
-  exerciseSwapLabel: {
-    fontSize: 9,
-    fontWeight: "600",
   },
   swipeDeleteAction: {
     width: 72,
@@ -3542,13 +3492,27 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: 6,
+    alignSelf: "flex-start",
+    columnGap: 8,
     rowGap: 2,
+    marginTop: Spacing.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: BorderRadius.sm,
+  },
+  topSetLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
   topSetText: {
-    fontFamily: FontFamily.mono,
-    fontSize: 12,
-    lineHeight: 17,
+    // Proportional with even digits: the mono face was so wide at this size
+    // that "Letztes Mal 16 kg × 8 → Ziel 15 kg × 8" broke onto two lines.
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
   },
   addSetBtn: {
     flexDirection: "row",
@@ -3686,12 +3650,13 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     height: 36,
   },
   exerciseName: {
-    fontSize: 26,
-    lineHeight: 30,
+    // Sentence case at 22: in capitals at 26 a long name ("Kettlebell
+    // Bulgarian Split Squat") took three lines and pushed the sets down.
+    fontSize: 22,
+    lineHeight: 27,
     fontWeight: "700",
     fontFamily: "Oswald_700Bold",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
+    letterSpacing: 0.2,
     marginBottom: Spacing.sm,
     flexShrink: 1,
     flexWrap: "wrap",
@@ -4141,28 +4106,6 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.xl,
     borderRadius: BorderRadius.md,
-  },
-  headerToggleRow: {
-    flexDirection: "row",
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-  },
-  headerPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 32,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  headerPillLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  headerPillState: {
-    fontSize: 12,
-    fontWeight: "600",
   },
   prToastWrap: {
     position: "absolute",

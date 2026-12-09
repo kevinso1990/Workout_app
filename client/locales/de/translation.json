@@ -540,9 +540,10 @@
     "supersetChip": "Superset {{label}}",
     "perSideSuffix": " / Seite",
     "topSet": {
-      "last": "Zuletzt bester Satz {{set}}",
       "today": "heute {{set}}",
-      "reps": "{{count}} Wdh."
+      "reps": "{{count}} Wdh.",
+      "lastLabel": "Letztes Mal",
+      "target": "Ziel {{set}}"
     },
     "swipeLog": "Wie vorher",
     "timerBar": {
@@ -550,7 +551,17 @@
       "rest": "Pause"
     },
     "checkSet": "Satz {{number}} abhaken",
-    "options": "Optionen"
+    "restChip": "Pause {{time}}",
+    "restChipOff": "Pause aus",
+    "restChipA11y": "Pause nach einem Satz ändern",
+    "restPickerTitle": "Pause nach jedem Satz",
+    "restPickerOff": "Keine Pause",
+    "circuitChip": "Zirkel",
+    "exerciseMenu": {
+      "a11y": "Optionen für {{name}}",
+      "swap": "Übung tauschen",
+      "variant": "Variante (Weste, Band, Gerät …)"
+    }
   },
   "postWorkout": {
     "workoutComplete": "Training abgeschlossen",

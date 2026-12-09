@@ -639,9 +639,10 @@
     "supersetChip": "Superset {{label}}",
     "perSideSuffix": " / side",
     "topSet": {
-      "last": "Last best set {{set}}",
       "today": "today {{set}}",
-      "reps": "{{count}} reps"
+      "reps": "{{count}} reps",
+      "lastLabel": "Last time",
+      "target": "Target {{set}}"
     },
     "swipeLog": "Same again",
     "timerBar": {
@@ -649,7 +650,17 @@
       "rest": "Rest"
     },
     "checkSet": "Log set {{number}}",
-    "options": "Options"
+    "restChip": "Rest {{time}}",
+    "restChipOff": "Rest off",
+    "restChipA11y": "Change the rest after a set",
+    "restPickerTitle": "Rest after each set",
+    "restPickerOff": "No rest timer",
+    "circuitChip": "Circuit",
+    "exerciseMenu": {
+      "a11y": "Options for {{name}}",
+      "swap": "Swap exercise",
+      "variant": "Variant (vest, band, equipment …)"
+    }
   },
   "postWorkout": {
     "workoutComplete": "Workout Complete",
