@@ -660,6 +660,12 @@
       "a11y": "Options for {{name}}",
       "swap": "Swap exercise",
       "variant": "Variant (vest, band, equipment …)"
+    },
+    "pad": {
+      "title": "Set {{number}}",
+      "last": "Last {{set}}",
+      "next": "Next: {{field}}",
+      "delete": "Delete"
     }
   },
   "postWorkout": {

@@ -561,6 +561,12 @@
       "a11y": "Optionen für {{name}}",
       "swap": "Übung tauschen",
       "variant": "Variante (Weste, Band, Gerät …)"
+    },
+    "pad": {
+      "title": "Satz {{number}}",
+      "last": "Zuletzt {{set}}",
+      "next": "Weiter: {{field}}",
+      "delete": "Löschen"
     }
   },
   "postWorkout": {

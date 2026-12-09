@@ -4,7 +4,6 @@ import {
   StyleSheet,
   Pressable,
   Text,
-  TextInput,
   Animated,
   Alert,
   Platform,
@@ -24,6 +23,8 @@ import {
   clampAndFormatWeightExact,
   targetRepsPrefill,
 } from "@/lib/activeWorkoutSetFormat";
+import { addToCount, addToWeight, applyPadKey, displayNumber, type PadKey } from "@/lib/numberPad";
+import { NumberPadSheet, type PadField } from "@/components/workout/NumberPadSheet";
 
 // 1 kg step so the +/- buttons reach whole-kilo values (dumbbells come in
 // kilo increments). 2.5 kg jumps always landed on odd values like 32.5 and
@@ -282,22 +283,20 @@ function useHoldToRepeat(onStep: (dir: 1 | -1) => void) {
 function StepperField({
   label,
   value,
-  decimal,
-  onChangeText,
-  onCommit,
+  onOpenPad,
   onStep,
   testID,
 }: {
   label: string;
   value: string;
-  decimal?: boolean;
-  onChangeText: (t: string) => void;
-  onCommit: () => void;
+  /** Tapping the number opens the set's keypad. */
+  onOpenPad: () => void;
   onStep: (dir: 1 | -1) => void;
   testID?: string;
 }) {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const { i18n } = useTranslation();
   const hold = useHoldToRepeat(onStep);
   return (
     <View style={styles.stepField}>
@@ -312,20 +311,17 @@ function StepperField({
         >
           <Feather name="minus" size={18} color={theme.chalk} />
         </Pressable>
-        <TextInput
-          clearButtonMode="while-editing"
-          value={value}
-          onChangeText={onChangeText}
-          onEndEditing={onCommit}
-          onBlur={onCommit}
-          placeholder="0"
-          placeholderTextColor={theme.chalkFaint}
-          keyboardType={decimal ? "decimal-pad" : "number-pad"}
-          selectTextOnFocus
-          returnKeyType="done"
-          style={styles.stepInput}
+        <Pressable
+          onPress={onOpenPad}
+          style={styles.stepValue}
+          accessibilityRole="button"
+          accessibilityLabel={`${label} ${value || "0"}`}
           testID={testID}
-        />
+        >
+          <Text style={[styles.stepInput, !value && { color: theme.chalkFaint }]}>
+            {value ? displayNumber(value, i18n.language) : "0"}
+          </Text>
+        </Pressable>
         <Pressable
           onPressIn={() => hold.start(1)}
           onPressOut={hold.stop}
@@ -345,10 +341,7 @@ function HevySetEditor({
   isHold,
   draftWeight,
   draftReps,
-  onChangeWeight,
-  onChangeReps,
-  onCommitWeight,
-  onCommitReps,
+  onOpenPad,
   onStepWeight,
   onStepReps,
   setIndex,
@@ -357,10 +350,7 @@ function HevySetEditor({
   isHold?: boolean;
   draftWeight: string;
   draftReps: string;
-  onChangeWeight: (t: string) => void;
-  onChangeReps: (t: string) => void;
-  onCommitWeight: () => void;
-  onCommitReps: () => void;
+  onOpenPad: (field: PadField) => void;
   onStepWeight: (dir: 1 | -1) => void;
   onStepReps: (dir: 1 | -1) => void;
   setIndex: number;
@@ -374,9 +364,7 @@ function HevySetEditor({
         <StepperField
           label={t("activeWorkout.grid.kg")}
           value={draftWeight}
-          decimal
-          onChangeText={onChangeWeight}
-          onCommit={onCommitWeight}
+          onOpenPad={() => onOpenPad("weight")}
           onStep={onStepWeight}
           testID={`step-weight-${setIndex}`}
         />
@@ -384,8 +372,7 @@ function HevySetEditor({
       <StepperField
         label={t(isHold ? "activeWorkout.grid.seconds" : "activeWorkout.grid.reps")}
         value={draftReps}
-        onChangeText={onChangeReps}
-        onCommit={onCommitReps}
+        onOpenPad={() => onOpenPad("reps")}
         onStep={onStepReps}
         testID={`step-reps-${setIndex}`}
       />
@@ -631,8 +618,9 @@ export type HevySetRowWithPrefillProps = HevySetRowProps & {
   progressionReps?: number | null;
 };
 
-/** Active set: a tap-to-type + stepper editor under the row. Local draft while
- *  typing so keystrokes aren't reformatted mid-entry; commit on blur / stepper. */
+/** Active set: a keypad + stepper editor under the row. Local draft while
+ *  typing so keystrokes aren't reformatted mid-entry; commit when the keypad
+ *  moves on or closes, and on every step. */
 export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -695,19 +683,19 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
 
   const showEditor = isActive && !setData.completed;
 
-  const commitWeight = useCallback(() => {
-    typingRef.current = false;
-    const formatted = clampAndFormatWeightExact(draft.weight);
-    setDraft((d) => ({ ...d, weight: formatted }));
-    onUpdate({ weight: formatted });
-  }, [draft.weight, onUpdate]);
-
-  const commitReps = useCallback(() => {
-    typingRef.current = false;
-    const formatted = clampAndFormatReps(draft.reps);
-    setDraft((d) => ({ ...d, reps: formatted }));
-    onUpdate({ reps: formatted });
-  }, [draft.reps, onUpdate]);
+  // The keypad: which field it types into, and whether the next key replaces
+  // the value shown (it does right after opening or moving to the field).
+  const [pad, setPad] = useState<{ field: PadField; fresh: boolean } | null>(null);
+  // The row's check, so the keypad can log the set as its last step.
+  const checkFnRef = useRef<(() => void) | null>(null);
+  const { registerCheck: registerScreenCheck } = props;
+  const registerCheck = useCallback(
+    (fn: (() => void) | null) => {
+      checkFnRef.current = fn;
+      registerScreenCheck?.(fn);
+    },
+    [registerScreenCheck],
+  );
 
   // Hold-to-repeat drives these from an interval that captures the callback ONCE
   // at press time. Reading `draft` out of the closure therefore recomputes from
@@ -754,6 +742,52 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
     [onUpdate],
   );
 
+  /** Writes the typed values to the set, formatted. */
+  const commitDraft = useCallback(() => {
+    typingRef.current = false;
+    const weight = clampAndFormatWeightExact(draftRef.current.weight);
+    const reps = clampAndFormatReps(draftRef.current.reps);
+    draftRef.current = { weight, reps };
+    setDraft({ weight, reps });
+    onUpdate(isBodyweight ? { reps } : { weight, reps });
+  }, [isBodyweight, onUpdate]);
+
+  const setDraftField = (field: PadField, value: string) => {
+    typingRef.current = true;
+    draftRef.current = { ...draftRef.current, [field]: value };
+    setDraft(draftRef.current);
+  };
+
+  const padKey = (key: PadKey) => {
+    if (!pad) return;
+    const field = pad.field;
+    setDraftField(
+      field,
+      applyPadKey(draftRef.current[field] ?? "", key, { decimal: field === "weight", fresh: pad.fresh }),
+    );
+    setPad({ field, fresh: false });
+  };
+
+  const padAdjust = (delta: number) => {
+    if (!pad) return;
+    const field = pad.field;
+    const current = draftRef.current[field] ?? "";
+    setDraftField(field, field === "weight" ? addToWeight(current, delta) : addToCount(current, delta));
+    setPad({ field, fresh: false });
+  };
+
+  const closePad = () => {
+    commitDraft();
+    setPad(null);
+  };
+
+  const logFromPad = () => {
+    commitDraft();
+    setPad(null);
+    // Log once the committed values have rendered into the row's check.
+    setTimeout(() => checkFnRef.current?.(), 50);
+  };
+
   const displaySet: SetData = {
     ...setData,
     weight: showEditor ? draft.weight : setData.weight,
@@ -767,6 +801,7 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
         setData={displaySet}
         suppressBottomBorder={showEditor}
         valuesInEditor={showEditor}
+        registerCheck={registerCheck}
       />
       {showEditor ? (
         <HevySetEditor
@@ -775,18 +810,36 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
           isHold={props.isHold}
           draftWeight={draft.weight}
           draftReps={draft.reps}
-          onChangeWeight={(t) => {
-            typingRef.current = true;
-            setDraft((d) => ({ ...d, weight: t }));
+          onOpenPad={(field) => {
+            Haptics.selectionAsync();
+            setPad({ field, fresh: true });
           }}
-          onChangeReps={(t) => {
-            typingRef.current = true;
-            setDraft((d) => ({ ...d, reps: t }));
-          }}
-          onCommitWeight={commitWeight}
-          onCommitReps={commitReps}
           onStepWeight={stepWeight}
           onStepReps={stepReps}
+        />
+      ) : null}
+      {showEditor ? (
+        <NumberPadSheet
+          visible={pad !== null}
+          field={pad?.field ?? "reps"}
+          weight={draft.weight}
+          reps={draft.reps}
+          showWeight={!isBodyweight}
+          isHold={props.isHold}
+          setNumber={props.setIndex + 1}
+          lastLabel={lastWeekData ? formatPrevious(lastWeekData, isBodyweight) : null}
+          onSelectField={(field) => {
+            commitDraft();
+            setPad({ field, fresh: true });
+          }}
+          onKey={padKey}
+          onAdjust={padAdjust}
+          onNext={() => {
+            commitDraft();
+            setPad({ field: "reps", fresh: true });
+          }}
+          onLog={logFromPad}
+          onClose={closePad}
         />
       ) : null}
     </View>
@@ -1023,17 +1076,19 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(236,233,225,0.07)",
   },
-  stepInput: {
+  stepValue: {
     flex: 1,
     height: 40,
-    fontSize: 18,
-    fontFamily: FontFamily.mono,
-    color: c.chalk,
-    textAlign: "center",
-    paddingVertical: 0,
+    justifyContent: "center",
     // Recessed well between two raised buttons: the field was previously the
     // same tone as the card and therefore darker than the +/- buttons flanking
     // it, which read as "the buttons are the control, this gap is nothing".
     backgroundColor: "rgba(0,0,0,0.22)",
+  },
+  stepInput: {
+    fontSize: 18,
+    fontFamily: FontFamily.mono,
+    color: c.chalk,
+    textAlign: "center",
   },
 });

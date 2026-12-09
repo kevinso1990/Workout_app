@@ -36,6 +36,7 @@ import { translateMuscleGroup, isHoldExercise } from "@/lib/exerciseTaxonomy";
 import { findNextCircuitTarget } from "@/lib/circuitMode";
 import { lastPerformanceFor } from "@/lib/lastPerformance";
 import { showActionSheet } from "@/lib/actionSheet";
+import { loadRestByExercise, restOverridesFor, saveRestForExercise } from "@/lib/restByExercise";
 
 /** Pauses offered by the header's rest chip, seconds. */
 const REST_CHOICES = [45, 60, 90, 120, 180];
@@ -893,7 +894,8 @@ export default function ActiveWorkoutScreen() {
   const [restTotal, setRestTotal] = useState<number | null>(null);
   /** null = follow the default (open until the first set is done). */
   const [warmupExpanded, setWarmupExpanded] = useState<boolean | null>(null);
-  // Pause chosen for an exercise during this workout (header chip), seconds.
+  // Pause picked for an exercise (header chip), seconds, by exercise id;
+  // remembered per exercise across workouts.
   const [restOverrides, setRestOverrides] = useState<Record<string, number>>({});
   // The active set row registers its check here so the wide footer button can
   // log the set — the one action repeated all session long.
@@ -1255,6 +1257,10 @@ export default function ActiveWorkoutScreen() {
           setShowRestTimer(draft.showRestTimer);
           setPrsThisSession(draft.prsThisSession);
           setCoachStateByExercise(draft.coachStateByExercise);
+          const restoredDay = draft.plan.days[draft.route.dayIndex];
+          if (restoredDay) {
+            setRestOverrides(restOverridesFor(restoredDay.exercises, await loadRestByExercise()));
+          }
           sessionSuggestionsRef.current = draft.sessionSuggestionsByExerciseId;
           if (draft.restTimerEnabled != null) {
             setRestTimerEnabled(draft.restTimerEnabled);
@@ -1301,6 +1307,8 @@ export default function ActiveWorkoutScreen() {
         day.exercises.map((e) => e.name),
       );
       setCoachStateByExercise(coachStates);
+      // Pauses picked for these exercises in earlier workouts.
+      setRestOverrides(restOverridesFor(day.exercises, await loadRestByExercise()));
 
       const suggestions: Record<string, number> = {};
       for (const ex of day.exercises) {
@@ -1771,7 +1779,10 @@ export default function ActiveWorkoutScreen() {
     Haptics.selectionAsync();
     const exercise = plan?.days[route.params.dayIndex]?.exercises[currentExerciseIndex];
     const pick = (seconds: number) => {
-      if (exercise) setRestOverrides((prev) => ({ ...prev, [exercise.id]: seconds }));
+      if (exercise) {
+        setRestOverrides((prev) => ({ ...prev, [exercise.id]: seconds }));
+        void saveRestForExercise(exercise.name, seconds);
+      }
       if (!restTimerEnabled) void persistRestTimerPreference(true);
     };
     showActionSheet({
