@@ -157,7 +157,11 @@ export function WeekScheduleStrip({
           const missed = isGym && !trained && slot.weekday < today;
 
           let caption = "";
-          if (isGym) caption = weekStripCaption(translateDayName(t, slot.dayName ?? ""))[0];
+          // The second line tells sessions apart: "Ganzkörper" / "A",
+          // "GK A" / "kurz". Showing only the first left A, B and C all
+          // reading "Ganzkörper".
+          let captionTag: string | null = null;
+          if (isGym) [caption, captionTag] = weekStripCaption(translateDayName(t, slot.dayName ?? ""));
           else if (slot.kind === "sport") caption = sportLabel(slot.commitment!);
           else if (isMobility) caption = t("mobility.weekStripLabel");
 
@@ -222,6 +226,18 @@ export function WeekScheduleStrip({
               >
                 {caption}
               </ThemedText>
+              {captionTag ? (
+                <ThemedText
+                  numberOfLines={1}
+                  style={[
+                    styles.caption,
+                    styles.captionTag,
+                    { color: isToday ? theme.text : missed ? theme.chalkFaint : theme.textSecondary },
+                  ]}
+                >
+                  {captionTag}
+                </ThemedText>
+              ) : null}
             </View>
           );
         })}
@@ -287,6 +303,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   ring: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   checkDot: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   caption: { fontSize: 10, maxWidth: "100%", paddingHorizontal: 2 },
+  captionTag: { fontWeight: "700", marginTop: -1 },
   progressWrap: { marginTop: Spacing.md, gap: 6 },
   progressTrack: { height: 4, borderRadius: 2, overflow: "hidden" },
   progressFill: { height: 4, borderRadius: 2 },

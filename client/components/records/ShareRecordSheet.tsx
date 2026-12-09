@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { formatKg } from "@/lib/formatWeight";
 import { ActivityIndicator, Modal, Pressable, Share, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -30,9 +31,6 @@ export function recordValue(
     : t("records.repsOnly", { count: r.reps });
 }
 
-export function formatKg(kg: number): string {
-  return Number.isInteger(kg) ? String(kg) : kg.toFixed(1);
-}
 
 /**
  * A personal best as a card worth posting: previewed here, shared as an image
@@ -112,7 +110,7 @@ export function ShareRecordSheet({
               </ThemedText>
               {record.estimated1RM > 0 ? (
                 <ThemedText style={styles.cardMeta}>
-                  {t("records.e1rm", { kg: record.estimated1RM })}
+                  {t("records.e1rm", { kg: formatKg(record.estimated1RM) })}
                 </ThemedText>
               ) : null}
             </View>

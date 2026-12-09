@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback} from "react";
+import { formatKg } from "@/lib/formatWeight";
 import {
   View,
   Text,
@@ -2065,7 +2066,7 @@ export default function ActiveWorkoutScreen() {
         : "activeWorkout.liveActivity.reps",
     );
     const withUnit = /[a-zäöü]/i.test(reps) ? reps : `${reps} ${unit}`; // "30-45 Sek." already has one
-    const target = weight > 0 ? `${weight} kg × ${reps}` : withUnit;
+    const target = weight > 0 ? `${formatKg(weight)} kg × ${reps}` : withUnit;
     const allDone = done === working.length && working.length > 0;
     const resting = showRestTimer && timerEndTimeRef.current !== null;
 
@@ -2673,7 +2674,7 @@ export default function ActiveWorkoutScreen() {
                 ? `${s.reps} s`
                 : isBodyweight
                   ? t("activeWorkout.topSet.reps", { count: parseInt(s.reps) || 0 })
-                  : `${s.weight} kg × ${s.reps}`;
+                  : `${formatKg(s.weight)} kg × ${s.reps}`;
             const beatLast = !!(todayTop && lastTop && beatsTopSet(todayTop, lastTop, isBodyweight || isHold));
 
             return (
@@ -2850,7 +2851,7 @@ export default function ActiveWorkoutScreen() {
                                 <Feather name="arrow-right" size={13} color={theme.chalkDim} />
                                 <ThemedText style={[styles.topSetText, { color: theme.text }]}>
                                   {t("activeWorkout.topSet.target", {
-                                    set: `${progression.recommendedWeight.toLocaleString(i18n.language, { maximumFractionDigits: 2 })} kg${
+                                    set: `${formatKg(progression.recommendedWeight)} kg${
                                       progression.recommendedReps ? ` × ${progression.recommendedReps}` : ""
                                     }`,
                                   })}

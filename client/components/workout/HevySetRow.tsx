@@ -24,6 +24,7 @@ import {
   targetRepsPrefill,
 } from "@/lib/activeWorkoutSetFormat";
 import { addToCount, addToWeight, applyPadKey, displayNumber, type PadKey } from "@/lib/numberPad";
+import { formatKg } from "@/lib/formatWeight";
 import { NumberPadSheet, type PadField } from "@/components/workout/NumberPadSheet";
 
 // 1 kg step so the +/- buttons reach whole-kilo values (dumbbells come in
@@ -189,7 +190,7 @@ function formatPrevious(last: LastSet, bodyweight: boolean): string {
     return reps ? `${reps}` : "—";
   }
   const weight = last.weight?.trim();
-  if (weight && reps) return `${weight} × ${reps}`;
+  if (weight && reps) return `${formatKg(weight)} × ${reps}`;
   if (reps) return reps;
   return "—";
 }
@@ -436,7 +437,7 @@ export function HevySetRow({
   const previousLabel = formatPrevious(lastWeekData, isBodyweight);
   const repsNum = parseInt(String(setData.reps).replace(/\D/g, ""), 10) || 0;
   const weightNum = parseFloat(String(setData.weight).replace(",", ".")) || 0;
-  const weightDisplay = setData.weight?.trim() ? setData.weight : "—";
+  const weightDisplay = setData.weight?.trim() ? formatKg(setData.weight) : "—";
   const repsDisplay = setData.reps?.trim() ? setData.reps : "—";
 
   // Plate spine: the row's left edge is coloured by load. Warm-ups read as the

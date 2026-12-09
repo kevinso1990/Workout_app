@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useMemo} from "react";
+import { formatKg } from "@/lib/formatWeight";
 import { SERIES_BLUE } from "@/constants/chartColors";
 import { getMuscleGroupMeta } from "@/lib/exerciseImages";
 import {
@@ -391,7 +392,7 @@ function OneRMChart({
         {selectedData?.history.length > 0 ? (
           <View style={[styles.oneRMBadge, { backgroundColor: selectedData.color + "15" }]}>
             <ThemedText style={[styles.oneRMBadgeText, { color: selectedData.color }]}>
-              {selectedData.history[selectedData.history.length - 1]?.estimated1RM} kg
+              {formatKg(selectedData.history[selectedData.history.length - 1]?.estimated1RM ?? 0)} kg
             </ThemedText>
           </View>
         ) : null}
@@ -525,11 +526,11 @@ function RecordsCard({ records, index }: { records: PersonalRecord[]; index: num
                 {localizeExerciseName(r.exerciseName, i18n.language)}
               </ThemedText>
               <ThemedText style={[styles.recordMeta, { color: theme.textSecondary }]}>
-                {t("progress.recordLine", { weight: r.weight, reps: r.reps, e1rm: r.estimated1RM })}
+                {t("progress.recordLine", { weight: formatKg(r.weight), reps: r.reps, e1rm: formatKg(r.estimated1RM) })}
               </ThemedText>
             </View>
             <ThemedText style={[styles.recordGain, { color: theme.text }]}>
-              {t("progress.recordGain", { kg: r.estimated1RM - r.previous1RM })}
+              {t("progress.recordGain", { kg: formatKg(r.estimated1RM - r.previous1RM) })}
             </ThemedText>
           </View>
         ))
@@ -785,7 +786,7 @@ function ExerciseProgressRow({
       </View>
       <View style={styles.exerciseRowRight}>
         <ThemedText style={[styles.exerciseRowWeight, { color: theme.primary }]}>
-          {exercise.bestSession.maxWeight} kg
+          {formatKg(exercise.bestSession.maxWeight)} kg
         </ThemedText>
         <ThemedText style={[styles.exerciseRowWeightLabel, { color: theme.textSecondary }]}>
           {t("exerciseChart.best")}
@@ -862,7 +863,7 @@ function ExerciseDetailModal({
             <View style={[styles.modalStatCard, panelFrame(theme)]}>
               <PanelFill />
               <ThemedText style={[styles.modalStatValue, { color: "#10B981" }]}>
-                {exercise.bestSession.maxWeight} kg
+                {formatKg(exercise.bestSession.maxWeight)} kg
               </ThemedText>
               <ThemedText style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
                 {t("exerciseChart.bestWeight")}
@@ -871,7 +872,7 @@ function ExerciseDetailModal({
             <View style={[styles.modalStatCard, panelFrame(theme)]}>
               <PanelFill />
               <ThemedText style={[styles.modalStatValue, { color: SERIES_BLUE }]}>
-                {exercise.bestSession.estimated1RM} kg
+                {formatKg(exercise.bestSession.estimated1RM)} kg
               </ThemedText>
               <ThemedText style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
                 {t("exerciseChart.est1RM")}
@@ -931,7 +932,7 @@ function ExerciseDetailModal({
                 <View style={styles.singleSessionStat}>
                   <View style={styles.singleSessionValueRow}>
                     <ThemedText style={[styles.singleSessionValue, { color: theme.primary }]}>
-                      {exercise.sessions[0].maxWeight} kg
+                      {formatKg(exercise.sessions[0].maxWeight)} kg
                     </ThemedText>
                     <View style={styles.pbBadge}>
                       <ThemedText style={styles.pbBadgeText}>{t("exerciseChart.pb")}</ThemedText>
@@ -953,7 +954,7 @@ function ExerciseDetailModal({
                 <View style={[styles.singleSessionDivider, { backgroundColor: theme.border }]} />
                 <View style={styles.singleSessionStat}>
                   <ThemedText style={[styles.singleSessionValue, { color: SERIES_BLUE }]}>
-                    {exercise.sessions[0].estimated1RM} kg
+                    {formatKg(exercise.sessions[0].estimated1RM)} kg
                   </ThemedText>
                   <ThemedText style={[styles.singleSessionLabel, { color: theme.textSecondary }]}>
                     {t("exerciseChart.est1RM")}
@@ -983,7 +984,7 @@ function ExerciseDetailModal({
               </ThemedText>
               <View style={styles.bestSessionWeightRow}>
                 <ThemedText style={[styles.bestSessionStats, { color: theme.text }]}>
-                  {exercise.bestSession.maxWeight} kg × {exercise.bestSession.maxWeightReps}
+                  {formatKg(exercise.bestSession.maxWeight)} kg × {exercise.bestSession.maxWeightReps}
                 </ThemedText>
                 <View style={styles.pbBadge}>
                   <ThemedText style={styles.pbBadgeText}>{t("exerciseChart.personalBest")}</ThemedText>

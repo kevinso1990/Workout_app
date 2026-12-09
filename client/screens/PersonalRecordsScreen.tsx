@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { formatKg } from "@/lib/formatWeight";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -102,7 +103,7 @@ export default function PersonalRecordsScreen() {
                   <ThemedText style={styles.value}>{recordValue(t, item)}</ThemedText>
                   <ThemedText style={styles.meta} numberOfLines={1}>
                     {item.estimated1RM > 0
-                      ? `${t("records.e1rm", { kg: item.estimated1RM })} · ${dateLabel(item.date)}`
+                      ? `${t("records.e1rm", { kg: formatKg(item.estimated1RM) })} · ${dateLabel(item.date)}`
                       : dateLabel(item.date)}
                   </ThemedText>
                 </View>
