@@ -32,6 +32,8 @@ export interface VolumePerformanceAnalysis {
 
 export interface AdaptiveProgressionInput {
   exerciseName: string;
+  /** Catalog equipment slug, when known; otherwise the name decides. */
+  equipment?: string | null;
   targetRepsLabel: string;
   targetRepsNumber?: number | null;
   plannedSetCount: number;
@@ -52,10 +54,72 @@ export interface AdaptiveProgressionResult {
   previousWorkingWeightKg: number;
 }
 
-const LARGE_COMPOUND_KEYWORDS = ["squat", "deadlift", "bench", "press", "row", "pull"];
+/** What the weight is loaded on; it decides the jumps that exist. */
+export type Gear = "barbell" | "dumbbell" | "kettlebell" | "cable" | "machine" | "other";
 
-function roundToStep(value: number, step: number): number {
-  return Math.round(value / step) * step;
+/**
+ * Kettlebells a gym or a home set actually has. A target between two bells
+ * ("23,75 kg") can't be picked up.
+ */
+const KETTLEBELLS = [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 48];
+
+export function gearFor(exerciseName: string, equipment?: string | null): Gear {
+  const e = (equipment ?? "").toLowerCase();
+  if (e.includes("kettlebell")) return "kettlebell";
+  if (e.includes("dumbbell")) return "dumbbell";
+  if (e.includes("cable")) return "cable";
+  if (e.includes("machine")) return "machine";
+  if (e.includes("barbell") || e.includes("e-z")) return "barbell";
+  const n = ` ${exerciseName.toLowerCase()} `;
+  if (/kettlebell|\bkb\b/.test(n)) return "kettlebell";
+  if (/dumbbell|kurzhantel|\bkh\b|\bdb\b/.test(n)) return "dumbbell";
+  if (/cable|kabel|seilzug|pulldown|latzug|face pull|pushdown|rudern sitzend|seated cable/.test(n)) return "cable";
+  if (/machine|maschine|leg press|beinpresse|hack|leg curl|beinbeuger|leg extension|beinstrecker|pec deck|butterfly/.test(n)) return "machine";
+  if (/barbell|langhantel|\blh\b|squat|kniebeuge|deadlift|kreuzheben|bench|bankdr|hip thrust|overhead press|row/.test(n)) return "barbell";
+  return "other";
+}
+
+function stepFor(gear: Gear, w: number): number {
+  switch (gear) {
+    case "barbell":
+      return 2.5;
+    case "dumbbell":
+      return w < 10 ? 1 : 2;
+    case "machine":
+      return 5;
+    default:
+      return 2.5;
+  }
+}
+
+/** The loadable weight nearest to `w`. */
+export function roundLoad(gear: Gear, w: number): number {
+  if (gear === "kettlebell") {
+    return KETTLEBELLS.reduce((best, k) => (Math.abs(k - w) < Math.abs(best - w) ? k : best));
+  }
+  const step = stepFor(gear, w);
+  const rounded = Math.round(w / step) * step;
+  return gear === "barbell" ? Math.max(20, rounded) : Math.max(0, rounded);
+}
+
+/** One loadable jump up or down from `w`. */
+export function stepLoad(gear: Gear, w: number, dir: 1 | -1): number {
+  if (gear === "kettlebell") {
+    const next = dir > 0 ? KETTLEBELLS.find((k) => k > w + 0.01) : [...KETTLEBELLS].reverse().find((k) => k < w - 0.01);
+    return next ?? w;
+  }
+  return roundLoad(gear, w + dir * stepFor(gear, w));
+}
+
+/** "8-12" → 8 and 12; "10" → 10 and 10. */
+export function parseRepRange(
+  repsLabel: string,
+  targetRepsNumber?: number | null,
+): { lo: number; hi: number } {
+  const lo = parseTargetRepsPerSet(repsLabel, targetRepsNumber);
+  const range = (repsLabel || "").match(/(\d+)\s*[-–]\s*(\d+)/);
+  const hi = range ? Math.max(lo, parseInt(range[2], 10) || lo) : lo;
+  return { lo, hi };
 }
 
 /** Parse plan rep prescription to a single target per working set. */
@@ -140,16 +204,6 @@ export function analyzeVolumePerformance(
   };
 }
 
-function weightIncrementKg(exerciseName: string): number {
-  const lower = exerciseName.toLowerCase();
-  const isCompound = LARGE_COMPOUND_KEYWORDS.some((kw) => lower.includes(kw));
-  return isCompound ? 2.5 : 1.25;
-}
-
-function minWeightKg(exerciseName: string): number {
-  return exerciseName.toLowerCase().includes("barbell") ? 20 : 0;
-}
-
 /**
  * Core progression: volume protection → conservative mode → standard e1RM rules.
  */
@@ -166,104 +220,102 @@ export function computeAdaptiveProgression(
   const wPrev = previousWorkingWeightKg(input.lastSets);
   if (wPrev <= 0) return null;
 
-  const step = 1.25;
-  const increment = weightIncrementKg(input.exerciseName);
-  const minW = minWeightKg(input.exerciseName);
+  const gear = gearFor(input.exerciseName, input.equipment);
+  const { lo, hi } = parseRepRange(input.targetRepsLabel, input.targetRepsNumber);
+  const minW = gear === "barbell" ? 20 : 0;
 
   const volume = analyzeVolumePerformance(input.lastSets, targetRepsPerSet);
+  // A kettlebell, a light dumbbell or a cable stack jumps 8 % or more at a
+  // time. Right after such a jump the reps drop below the range and have to
+  // be built back up at the new weight; cutting back then sent the athlete
+  // down and up again every session (20 → 24 → 20 kg).
+  const bigJump = stepLoad(gear, wPrev, 1) - wPrev >= wPrev * 0.08;
+  const severe = bigJump ? (volume?.ratio ?? 1) < 0.6 : volume?.severe;
 
-  if (volume?.underperformed) {
-    const deloadPct = volume.severe ? 0.9 : 0.95;
-    const recommendedWeight = roundToStep(
-      Math.max(minW, wPrev * deloadPct),
-      step,
-    );
-    if (volume.severe) {
-      return {
-        recommendedWeight,
-        recommendedReps: targetRepsPerSet,
-        confidence: "decrease",
-        contextKey: "volumeProtectionDeload",
-        contextParams: {
-          percent: Math.round((1 - deloadPct) * 100),
-        },
-        reason: `Reps fell short (${volume.totalLoggedReps}/${volume.totalTargetReps}) — slight deload`,
-        suggestedWeightKg: recommendedWeight,
-        previousWorkingWeightKg: wPrev,
-      };
-    }
+  if (severe && volume) {
+    // Sets fell well short: about a tenth off, on weight that exists.
+    const recommendedWeight = Math.max(minW, roundLoad(gear, wPrev * 0.9));
     return {
-      recommendedWeight: roundToStep(wPrev, step),
+      recommendedWeight,
       recommendedReps: targetRepsPerSet,
-      confidence: "hold",
-      contextKey: "volumeProtectionHold",
-      reason: `Reps dropped early (${volume.totalLoggedReps}/${volume.totalTargetReps}) — hold weight`,
-      suggestedWeightKg: roundToStep(wPrev, step),
+      confidence: "decrease",
+      contextKey: "volumeProtectionDeload",
+      contextParams: { percent: 10 },
+      reason: `Reps fell short (${volume.totalLoggedReps}/${volume.totalTargetReps}) — slight deload`,
+      suggestedWeightKg: recommendedWeight,
       previousWorkingWeightKg: wPrev,
     };
   }
 
   if (input.conservativeCyclesRemaining > 0) {
-    const hold = roundToStep(wPrev, step);
     return {
-      recommendedWeight: hold,
+      recommendedWeight: wPrev,
       recommendedReps: targetRepsPerSet,
       confidence: "hold",
       contextKey: "conservativeMode",
       contextParams: { cycles: input.conservativeCyclesRemaining },
       reason: "Conservative mode — matching your recent custom targets",
-      suggestedWeightKg: hold,
+      suggestedWeightKg: wPrev,
       previousWorkingWeightKg: wPrev,
     };
   }
 
-  const targetRepsNum = targetRepsPerSet;
-  const setsWithE1RM = valid.map((s) => {
-    const weight = parseLoggedWeight(s.weight);
-    const reps = parseLoggedReps(s.reps);
-    return { weight, reps, e1RM: weight * (1 + reps / 30) };
-  });
-  const worstSet = setsWithE1RM.reduce((min, s) => (s.e1RM < min.e1RM ? s : min));
-  const averageWeight =
-    setsWithE1RM.reduce((sum, s) => sum + s.weight, 0) / setsWithE1RM.length;
-  const worstReps = worstSet.reps;
+  // Double progression on the working weight: every planned set at the top
+  // of the range (or at the fixed target) earns the next jump; up to two reps
+  // short holds — a 10/10/9 or the first session after a jump is normal, not
+  // a reason to go lighter (that sent the weight down and up every session).
+  const working = valid.filter((s) => Math.abs(parseLoggedWeight(s.weight) - wPrev) < 0.01);
+  const reps = working.map((s) => parseLoggedReps(s.reps));
+  const worst = Math.min(...reps);
+  const allSetsDone = working.length >= Math.max(1, input.plannedSetCount);
+
+  // Before a big jump, earn it with two reps above the range: 16 kg × 10
+  // carries over to 20 kg × 8; 16 kg × 8 left the athlete at 20 kg × 3.
+  const earnJump = bigJump ? hi + 2 : hi;
 
   let recommendedWeight: number;
+  let recommendedReps = lo;
   let confidence: ProgressionConfidence;
   let contextKey: ProgressionContextKey;
   let reason: string;
 
-  if (worstReps >= targetRepsNum + 2) {
-    recommendedWeight = roundToStep(averageWeight + increment, step);
+  if (allSetsDone && worst >= earnJump) {
+    recommendedWeight = stepLoad(gear, wPrev, 1);
+    // What last time's sets are worth on the new weight (Epley), within the
+    // plan's range: 70 kg × 8 → 72.5 kg × 7, not straight back to 6. Rounded,
+    // not floored: those sets stopped at the target, not at failure.
+    const e1rm = wPrev * (1 + worst / 30);
+    const expected = Math.round(30 * (e1rm / recommendedWeight - 1));
+    recommendedReps = Math.min(hi, Math.max(lo, expected));
     confidence = "increase";
     contextKey = "standardIncrease";
-    reason = `All sets hit ${worstReps}+ reps — add ${increment} kg`;
-  } else if (worstReps >= targetRepsNum) {
-    recommendedWeight = roundToStep(averageWeight, step);
+    reason = `All sets hit ${earnJump} — next weight up`;
+  } else if (worst >= (bigJump ? Math.ceil(lo * 0.6) : Math.max(1, lo - 2))) {
+    // Same weight, one rep more than the weakest set: something to beat
+    // today even when the weight doesn't move.
+    recommendedWeight = wPrev;
+    recommendedReps = Math.min(earnJump, Math.max(lo, worst + 1));
     confidence = "hold";
     contextKey = "standardHold";
-    reason = `Worst set hit ${worstReps} reps — keep weight stable`;
-  } else if (worstReps >= targetRepsNum - 2) {
-    recommendedWeight = roundToStep(averageWeight - increment * 0.5, step);
-    confidence = "decrease";
-    contextKey = "standardDecrease";
-    reason = `Worst set dropped to ${worstReps} reps — slight deload`;
+    reason = `Worst set hit ${worst} reps — same weight, aim for ${recommendedReps}`;
   } else {
-    recommendedWeight = roundToStep(averageWeight * 0.95, step);
+    recommendedWeight = stepLoad(gear, wPrev, -1);
     confidence = "decrease";
     contextKey = "standardDecrease";
-    reason = `Worst set hit only ${worstReps} reps — reduce weight`;
+    reason = `Worst set hit only ${worst} reps — one step lighter`;
   }
 
   recommendedWeight = Math.max(recommendedWeight, minW);
 
   return {
     recommendedWeight,
-    recommendedReps: targetRepsPerSet,
+    recommendedReps,
     confidence,
     contextKey,
     contextParams:
-      contextKey === "standardIncrease" ? { kg: increment } : undefined,
+      contextKey === "standardIncrease"
+        ? { kg: Math.round((recommendedWeight - wPrev) * 100) / 100 }
+        : undefined,
     reason,
     suggestedWeightKg: recommendedWeight,
     previousWorkingWeightKg: wPrev,

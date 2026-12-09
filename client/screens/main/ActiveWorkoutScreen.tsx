@@ -1321,6 +1321,7 @@ export default function ActiveWorkoutScreen() {
         };
         const prog = computeAdaptiveProgression({
           exerciseName: ex.name,
+          equipment: ex.equipment,
           targetRepsLabel: ex.reps,
           targetRepsNumber: ex.targetReps,
           plannedSetCount: ex.sets,
@@ -1382,6 +1383,7 @@ export default function ActiveWorkoutScreen() {
       };
       const result = computeAdaptiveProgression({
         exerciseName: ex.name,
+        equipment: ex.equipment,
         targetRepsLabel: ex.reps,
         targetRepsNumber: ex.targetReps,
         plannedSetCount: ex.sets,
