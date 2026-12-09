@@ -8,7 +8,9 @@
  * The invariants below are what an athlete would notice: a target their
  * equipment can't load, a weight cut for one missed rep, a lift that never
  * moves although they're getting stronger, a record every session.
- * SIM_REPORT=<path> writes the full week-by-week log.
+ * SIM_REPORT=<path> writes the full week-by-week log. SIM_SEED=<dir> dates
+ * the eight weeks to end yesterday and writes each plan with its history,
+ * to load into a test simulator and look at the screens with real data.
  */
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -79,8 +81,17 @@ interface Finding {
   detail: string;
 }
 
+/** Monday eight weeks back, so the simulated weeks end yesterday. */
+function seedStart(weeks: number): Date {
+  const d = new Date();
+  d.setHours(18, 0, 0, 0);
+  d.setDate(d.getDate() - weeks * 7 - ((d.getDay() + 6) % 7));
+  return d;
+}
+
 function simulate(id: string, source: ImportedWorkoutPlan, startE1: Record<string, number>, weeks = 8) {
-  const start = new Date(2026, 0, 5, 18); // a Monday
+  // A fixed Monday keeps the test deterministic; a seed ends yesterday.
+  const start = process.env.SIM_SEED ? seedStart(weeks) : new Date(2026, 0, 5, 18);
   const { plan } = importedPlanToStorage(source, id, start);
   const plans: WorkoutPlan[] = [plan];
   const history: WorkoutSession[] = [];
@@ -183,6 +194,9 @@ function simulate(id: string, source: ImportedWorkoutPlan, startE1: Record<strin
     if (gearOf(name) !== "bodyweight" && !increases[name] && history.some((s) => s.exercises.some((e) => e.name === name))) {
       findings.push({ plan: id, exercise: name, week: weeks, kind: "stuck", detail: "never increased in 8 weeks" });
     }
+  }
+  if (process.env.SIM_SEED) {
+    writeFileSync(`${process.env.SIM_SEED}/${id}.json`, JSON.stringify({ plan, history }));
   }
   return { log, findings, records, streaks, sessions: history.length, increases, directions };
 }
