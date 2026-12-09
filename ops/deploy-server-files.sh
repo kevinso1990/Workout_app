@@ -20,6 +20,8 @@ for f in "$@"; do
   scp -q "$f" "$HOST:$APP/$f"
   echo "copied $f"
 done
-ssh "$HOST" "cd $APP/server && npm run build --silent && pm2 restart workout-api >/dev/null && sleep 4 && curl -sf -m 5 localhost:5000/health >/dev/null" \
+# The server needs a few seconds to open its port after a restart; a single
+# check after 4 s rolled back a healthy deploy. Try for up to 30 s.
+ssh "$HOST" "cd $APP/server && npm run build --silent && pm2 restart workout-api >/dev/null && for i in \$(seq 1 15); do sleep 2; curl -sf -m 5 localhost:5000/health >/dev/null && exit 0; done; exit 1" \
   && echo "deployed, health OK" \
   || { echo "health check failed - rolling back"; ssh "$HOST" "cp $APP/server/dist/index.js.bak-$STAMP $APP/server/dist/index.js && pm2 restart workout-api"; exit 1; }
