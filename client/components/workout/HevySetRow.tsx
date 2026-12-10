@@ -284,12 +284,15 @@ function useHoldToRepeat(onStep: (dir: 1 | -1) => void) {
 /** One labelled editor: [ − ] [ tap-to-type field ] [ + ]. */
 function StepperField({
   label,
+  unit,
   value,
   onOpenPad,
   onStep,
   testID,
 }: {
   label: string;
+  /** Shown small after the number — the field names itself. */
+  unit: string;
   value: string;
   /** Tapping the number opens the set's keypad. */
   onOpenPad: () => void;
@@ -302,7 +305,6 @@ function StepperField({
   const hold = useHoldToRepeat(onStep);
   return (
     <View style={styles.stepField}>
-      <Text style={styles.stepLabel}>{label}</Text>
       <View style={styles.stepControls}>
         <Pressable
           onPressIn={() => hold.start(-1)}
@@ -320,8 +322,11 @@ function StepperField({
           accessibilityLabel={`${label} ${value || "0"}`}
           testID={testID}
         >
-          <Text style={[styles.stepInput, !value && { color: theme.chalkFaint }]}>
-            {value ? displayNumber(value, i18n.language) : "0"}
+          <Text style={styles.stepValueLine} numberOfLines={1}>
+            <Text style={[styles.stepInput, !value && { color: theme.chalkFaint }]}>
+              {value ? displayNumber(value, i18n.language) : "0"}
+            </Text>
+            <Text style={styles.stepUnit}>{` ${unit}`}</Text>
           </Text>
         </Pressable>
         <Pressable
@@ -365,6 +370,7 @@ function HevySetEditor({
       {!isBodyweight ? (
         <StepperField
           label={t("activeWorkout.grid.kg")}
+          unit="kg"
           value={draftWeight}
           onOpenPad={() => onOpenPad("weight")}
           onStep={onStepWeight}
@@ -373,6 +379,7 @@ function HevySetEditor({
       ) : null}
       <StepperField
         label={t(isHold ? "activeWorkout.grid.seconds" : "activeWorkout.grid.reps")}
+        unit={isHold ? "s" : t("activeWorkout.repsUnit")}
         value={draftReps}
         onOpenPad={() => onOpenPad("reps")}
         onStep={onStepReps}
@@ -438,16 +445,12 @@ export function HevySetRow({
   const previousLabel = formatPrevious(lastWeekData, isBodyweight);
   const repsNum = parseInt(String(setData.reps).replace(/\D/g, ""), 10) || 0;
   const weightNum = parseFloat(String(setData.weight).replace(",", ".")) || 0;
-  const weightDisplay = setData.weight?.trim() ? formatKg(setData.weight) : "—";
-  const repsDisplay = setData.reps?.trim() ? setData.reps : "—";
+  // Upcoming sets with nothing typed stay blank: a column of dashes read as
+  // missing data. A completed set with no value still says so.
+  const emptyCell = setData.completed ? "—" : "";
+  const weightDisplay = setData.weight?.trim() ? formatKg(setData.weight) : emptyCell;
+  const repsDisplay = setData.reps?.trim() ? setData.reps : emptyCell;
 
-  // Plate spine: the row's left edge is coloured by load. Warm-ups read as the
-  // light plate; sets with no weight yet stay neutral until a weight is entered.
-  const spineColor = isWarmup
-    ? theme.plateLight
-    : weightNum > 0
-      ? plateColor(loadTier(weightNum))
-      : theme.hairlineStrong;
 
   const handleCheck = () => {
     // Tapping a completed set un-checks it and reactivates it for editing —
@@ -494,10 +497,7 @@ export function HevySetRow({
       }}
       style={[
         styles.row,
-        { borderLeftWidth: 3, borderLeftColor: spineColor },
         isActive && !setData.completed && styles.rowActive,
-        rowMuted && styles.rowMuted,
-        setData.completed && styles.rowCompleted,
         suppressBottomBorder && styles.rowNoBottomBorder,
       ]}
       testID={`set-row-${setIndex}`}
@@ -860,35 +860,33 @@ export function HevySetRowWithPrefill(props: HevySetRowWithPrefillProps) {
 const makeStyles = (c: Palette) => StyleSheet.create({
   setBlock: {},
   setBlockActive: {
-    // The row you are on and the kg/reps editor under it are one unit — the set
-    // being worked. Until now they were two loose pieces stacked on the same
-    // flat card, so nothing said they belonged together. A frame binds them.
-    borderWidth: 1.5,
-    borderColor: c.chalkDim,
+    // The row you are on and the kg/reps editor under it are one unit — one
+    // lifted surface, no outline: a frame inside the card's frame was a box
+    // in a box.
+    backgroundColor: ACTIVE_ROW_BG,
     borderRadius: BorderRadius.md,
     overflow: "hidden",
-    marginHorizontal: 6,
+    marginHorizontal: 8,
     marginVertical: 4,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: HEVY.pad,
     borderBottomWidth: 0.5,
     borderBottomColor: c.hairline,
-    minHeight: 36,
+    minHeight: 48,
   },
   rowActive: {
-    backgroundColor: ACTIVE_ROW_BG,
+    // The block around it carries the tint.
   },
   rowNoBottomBorder: {
     borderBottomWidth: 0,
   },
   headerRow: {
-    backgroundColor: "rgba(0,0,0,0.14)",
-    paddingVertical: 5,
-    minHeight: 28,
+    paddingVertical: 4,
+    minHeight: 26,
     borderBottomWidth: 0.5,
     borderBottomColor: c.hairline,
   },
@@ -938,11 +936,10 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     fontSize: 10,
     fontFamily: FontFamily.displaySemi,
     // These name the columns you read on every single set, so they carry the
-    // full ink colour. The recessed header band behind them already separates
-    // them from the rows — dimming the text as well made the whole grid look
-    // switched off.
-    color: c.chalk,
-    letterSpacing: 1.2,
+    // secondary ink: column names are read once, the numbers under them every
+    // set — full-strength condensed caps out-shouted the values.
+    color: c.chalkDim,
+    letterSpacing: 1,
     textAlign: "center",
   },
   setNum: {
@@ -1048,12 +1045,10 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   editorPanel: {
     flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: HEVY.pad,
-    paddingTop: 4,
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingTop: 2,
     paddingBottom: 10,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.hairline,
   },
   stepField: {
     flex: 1,
@@ -1069,35 +1064,39 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     textAlign: "center",
   },
   stepControls: {
+    // One recessed well with the number big in the middle and quiet round
+    // +/- at its ends — no outline, no three-segment bar.
     flexDirection: "row",
     alignItems: "center",
-    // This group only ever appears for the ACTIVE set, so it should look live.
-    // A 0.08-alpha hairline read as a disabled control.
-    borderWidth: 1.5,
-    borderColor: c.chalkDim,
-    borderRadius: 10,
-    overflow: "hidden",
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.24)",
+    paddingHorizontal: 6,
   },
   stepBtn: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(236,233,225,0.07)",
+    backgroundColor: "rgba(236,233,225,0.08)",
   },
   stepValue: {
     flex: 1,
-    height: 40,
+    height: 52,
     justifyContent: "center",
-    // Recessed well between two raised buttons: the field was previously the
-    // same tone as the card and therefore darker than the +/- buttons flanking
-    // it, which read as "the buttons are the control, this gap is nothing".
-    backgroundColor: "rgba(0,0,0,0.22)",
+  },
+  stepValueLine: {
+    textAlign: "center",
   },
   stepInput: {
-    fontSize: 18,
+    fontSize: 22,
     fontFamily: FontFamily.mono,
     color: c.chalk,
-    textAlign: "center",
+  },
+  stepUnit: {
+    fontSize: 13,
+    fontFamily: FontFamily.body,
+    color: c.chalkDim,
   },
 });

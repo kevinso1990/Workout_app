@@ -118,7 +118,8 @@
     "leaveMessage": "Seu progresso está salvo e você pode continuar mais tarde.",
     "leave": "Sair",
     "rirLabel": "Repetições em reserva",
-    "rirPrompt": "RiR:"
+    "rirPrompt": "RiR:",
+    "repsUnit": "rep."
   },
   "postWorkout": {
     "workoutComplete": "Treino concluído",

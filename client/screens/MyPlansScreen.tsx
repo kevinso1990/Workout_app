@@ -8,8 +8,6 @@ import {
   Modal,
   TextInput,
   Platform,
-  type NativeSyntheticEvent,
-  type NativeScrollEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -49,7 +47,6 @@ import { isCoachTipRenderable } from "@/lib/coachTip";
 import { WeekScheduleStrip } from "@/components/schedule/WeekScheduleStrip";
 import { getUserPreferences, promoteWorkoutPlan } from "@/lib/storage";
 import type { WeeklyCommitment } from "@shared/weeklySchedule";
-import { CreatePlanFab } from "@/components/CreatePlanFab";
 import { ResumeWorkoutCard } from "@/components/workout/ResumeWorkoutCard";
 import { TodayCard } from "@/components/workout/TodayCard";
 import { MobilityDayQuestion, useMobilitySplitAnswers } from "@/components/workout/MobilityDayQuestion";
@@ -709,21 +706,6 @@ export default function MyPlansScreen() {
     navigation.navigate("ImportWorkout");
   }, [navigation]);
 
-  // The floating "+" sat on top of whichever plan card was behind it. Tuck it
-  // away while scrolling down through the plans, bring it back on any scroll
-  // up (and always near the top).
-  const [fabHidden, setFabHidden] = useState(false);
-  const lastScrollYRef = useRef(0);
-  const handleListScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = e.nativeEvent.contentOffset.y;
-      const dy = y - lastScrollYRef.current;
-      if (Math.abs(dy) < 8) return;
-      lastScrollYRef.current = y;
-      setFabHidden(dy > 0 && y > 40);
-    },
-    [],
-  );
 
   const handleViewPlan = (plan: WorkoutPlan) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -921,8 +903,6 @@ export default function MyPlansScreen() {
       <FlatList
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        onScroll={handleListScroll}
-        scrollEventThrottle={32}
         data={orderedPlans}
         keyExtractor={(p) => p.id}
         renderItem={renderPlan}
@@ -932,7 +912,7 @@ export default function MyPlansScreen() {
             paddingTop: listPaddingTop + (showImportBanner ? bannerHeight + 12 : 0),
             // Clear the floating create-FAB so the last plan can always be
             // scrolled out from under it instead of sitting permanently covered.
-            paddingBottom: tabBarHeight + Spacing.xl + 120,
+            paddingBottom: tabBarHeight + Spacing.xl,
           },
         ]}
         refreshControl={
@@ -1090,7 +1070,6 @@ export default function MyPlansScreen() {
           </>
         }
       />
-      <CreatePlanFab hidden={fabHidden} />
 
       <PlanActionSheet
         plan={menuPlan}

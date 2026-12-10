@@ -2468,8 +2468,20 @@ export default function ActiveWorkoutScreen() {
                 </Pressable>
               </View>
             </View>
-            {/* Mirrors the back button's width so the title stays centred. */}
-            <View style={styles.headerSideSpacer} />
+            {/* Finish lives top-right, where iOS lifting apps put it: the
+                bottom bar is for the next set, not for leaving. */}
+            <Pressable
+              onPress={handleFinishWorkout}
+              hitSlop={8}
+              style={({ pressed }) => [styles.headerFinish, pressed && { opacity: 0.7 }]}
+              testID="button-header-finish"
+              accessibilityRole="button"
+              accessibilityLabel={t(workoutComplete ? "activeWorkout.finishWorkout" : "activeWorkout.finishEarly")}
+            >
+              <ThemedText style={[styles.headerFinishText, { color: workoutComplete ? theme.chalk : theme.textSecondary }]}>
+                {t("activeWorkout.finish")}
+              </ThemedText>
+            </Pressable>
           </View>
 
 
@@ -2492,14 +2504,6 @@ export default function ActiveWorkoutScreen() {
                 />
               </Animated.View>
             </View>
-            <ThemedText
-              style={[
-                styles.progressLabel,
-                { color: theme.textSecondary },
-              ]}
-            >
-              {t("activeWorkout.setsProgress", { done: completedSets, total: totalSets })}
-            </ThemedText>
           </View>
 
           <ScrollView
@@ -2522,7 +2526,6 @@ export default function ActiveWorkoutScreen() {
               // The full name — wrapping to two lines, not cut at 13 letters.
               const shortName = localizedName;
 
-              const sets = ep?.sets ?? [];
               const ink = isCurrent ? theme.onChalk : isDone ? theme.textSecondary : theme.text;
 
               // One chalk pill marks "you are here"; the rest stay unboxed so
@@ -2544,48 +2547,24 @@ export default function ActiveWorkoutScreen() {
                   })}
                   accessibilityState={{ selected: isCurrent }}
                 >
-                  <View style={styles.exerciseChipTop}>
-                    {isDone ? (
-                      <Feather name="check" size={12} color={ink} />
-                    ) : (
-                      <ThemedText style={[styles.exerciseChipNumber, { color: isCurrent ? theme.onChalk : theme.textSecondary }]}>
-                        {exIdx + 1}
-                      </ThemedText>
-                    )}
-                    {/* Two lines: one cut "Kettlebell Deadlift Elevated" to
-                        "Deadlift e…" and two exercises read the same. */}
-                    <ThemedText
-                      style={[styles.exerciseChipLabel, { color: ink }]}
-                      numberOfLines={2}
-                    >
-                      {shortName}
-                    </ThemedText>
-                  </View>
-                  {sets.length > 0 && sets.length <= 8 ? (
-                    <View style={styles.exerciseChipDots}>
-                      {sets.map((set, i) => (
-                        <View
-                          key={i}
-                          style={[
-                            styles.exerciseChipDot,
-                            {
-                              backgroundColor: set.completed
-                                ? isCurrent
-                                  ? theme.onChalk
-                                  : theme.text
-                                : isCurrent
-                                  ? theme.onChalk + "40"
-                                  : theme.border,
-                            },
-                          ]}
-                        />
-                      ))}
-                    </View>
+                  {isDone ? (
+                    <Feather name="check" size={13} color={ink} />
                   ) : (
-                    <ThemedText style={[styles.exerciseChipMeta, { color: ink }]}>
-                      {completedCount}/{totalCount}
+                    <ThemedText style={[styles.exerciseChipNumber, { color: isCurrent ? theme.onChalk : theme.textSecondary }]}>
+                      {exIdx + 1}
                     </ThemedText>
                   )}
+                  <ThemedText
+                    style={[styles.exerciseChipLabel, { color: ink }]}
+                    numberOfLines={1}
+                  >
+                    {shortName}
+                  </ThemedText>
+                  {completedCount > 0 && !isDone ? (
+                    <ThemedText style={[styles.exerciseChipMeta, { color: isCurrent ? theme.onChalk : theme.textSecondary }]}>
+                      {completedCount}/{totalCount}
+                    </ThemedText>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -2599,24 +2578,6 @@ export default function ActiveWorkoutScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {nextSetCoachMessage ? (
-            <View
-              style={[
-                styles.coachHintBanner,
-                {
-                  borderColor: theme.primary + "33",
-                  backgroundColor: theme.primary + "10",
-                  marginHorizontal: Spacing.lg,
-                  marginBottom: Spacing.md,
-                },
-              ]}
-            >
-              <Feather name="zap" size={14} color={theme.primary} />
-              <ThemedText style={[styles.coachHintText, { color: theme.text }]}>
-                {nextSetCoachMessage}
-              </ThemedText>
-            </View>
-          ) : null}
 
           {day.warmup ? (
             // Open until the first set is done, then one quiet line.
@@ -2765,136 +2726,6 @@ export default function ActiveWorkoutScreen() {
                           {localizeName(exercise.name)}
                         </ThemedText>
                       )}
-                      <View style={styles.exerciseMeta}>
-                        {/* Imported exercises often carry no muscle group: an
-                            empty row here left a blank line under the name. */}
-                        {supersetLabel || translateMuscleGroup(t, exercise.muscleGroup) ? (
-                        <View style={styles.metaTopRow}>
-                          {supersetLabel ? (
-                            <ThemedText
-                              style={[
-                                styles.supersetChip,
-                                { color: theme.text, borderColor: theme.controlOutline },
-                              ]}
-                              testID={`chip-superset-${exIdx}`}
-                            >
-                              {t("activeWorkout.supersetChip", { label: supersetLabel })}
-                            </ThemedText>
-                          ) : null}
-                          <ThemedText
-                            style={[
-                              styles.metaMuscleLabel,
-                              { color: theme.chalkDim, flexShrink: 1 },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {translateMuscleGroup(t, exercise.muscleGroup)}
-                          </ThemedText>
-                        </View>
-                        ) : null}
-                        <ThemedText
-                          style={[styles.targetSetsLine, { color: theme.text }]}
-                          numberOfLines={1}
-                        >
-                          {t(
-                            isHold
-                              ? "activeWorkout.setsSecondsSummary"
-                              : "activeWorkout.setsRepsSummary",
-                            {
-                              sets: exercise.sets,
-                              // Hold targets are stored like "30-45s"; the summary
-                              // already appends "Sek.", so drop the trailing unit.
-                              reps: isHold
-                                ? exercise.reps.replace(/\s*s(?:ek\.?)?$/i, "")
-                                : exercise.reps,
-                            },
-                          )}
-                          {exercise.perSide ? t("activeWorkout.perSideSuffix") : ""}
-                        </ThemedText>
-                        {/* A variant in use stays in view; setting one is in
-                            the exercise menu. */}
-                        {hasVariant(ep.variant) ? (
-                          <Pressable
-                            onPress={() => {
-                              Haptics.selectionAsync();
-                              setVariantIndex(exIdx);
-                            }}
-                            hitSlop={6}
-                            style={[styles.measureToggle, styles.variantChip, { backgroundColor: theme.chalk, borderColor: theme.chalk }]}
-                            accessibilityRole="button"
-                            testID={`button-variant-${exIdx}`}
-                          >
-                            <Feather name="sliders" size={12} color={theme.onChalk} />
-                            <ThemedText
-                              style={[styles.measureToggleText, styles.variantText, { color: theme.onChalk }]}
-                              numberOfLines={1}
-                            >
-                              {variantSummary(t, ep.variant)}
-                            </ThemedText>
-                          </Pressable>
-                        ) : null}
-                        {!hasVariant(ep.variant) && hasVariant(lastWeekExercise?.variant) ? (
-                          <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
-                            {t("activeWorkout.variant.lastTime", {
-                              variant: variantSummary(t, lastWeekExercise?.variant),
-                            })}
-                          </ThemedText>
-                        ) : null}
-                        {lastTop ? (
-                          // What to beat, where the eye already is: last
-                          // time's best set, then today's target or result.
-                          <View style={[styles.topSetRow, { backgroundColor: theme.well }]} testID={`top-set-${exIdx}`}>
-                            <ThemedText style={[styles.topSetLabel, { color: theme.chalkDim }]}>
-                              {t("activeWorkout.topSet.lastLabel")}
-                            </ThemedText>
-                            <ThemedText style={[styles.topSetText, { color: theme.text }]}>
-                              {formatTop(lastTop)}
-                            </ThemedText>
-                            {!todayTop && progression?.recommendedWeight ? (
-                              <>
-                                <Feather name="arrow-right" size={13} color={theme.chalkDim} />
-                                <ThemedText style={[styles.topSetText, { color: theme.text }]}>
-                                  {t("activeWorkout.topSet.target", {
-                                    set: `${formatKg(progression.recommendedWeight)} kg${
-                                      progression.recommendedReps ? ` × ${progression.recommendedReps}` : ""
-                                    }`,
-                                  })}
-                                </ThemedText>
-                              </>
-                            ) : null}
-                            {todayTop ? (
-                              <>
-                                <Feather
-                                  name={beatLast ? "trending-up" : "arrow-right"}
-                                  size={13}
-                                  color={beatLast ? theme.chalk : theme.chalkDim}
-                                />
-                                <ThemedText
-                                  style={[
-                                    styles.topSetText,
-                                    { color: beatLast ? theme.chalk : theme.chalkDim },
-                                  ]}
-                                >
-                                  {t("activeWorkout.topSet.today", { set: formatTop(todayTop) })}
-                                </ThemedText>
-                              </>
-                            ) : null}
-                          </View>
-                        ) : null}
-                        {exercise.notes ? (
-                          <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
-                            {exercise.notes}
-                          </ThemedText>
-                        ) : null}
-                        {exercise.alternative ? (
-                          <View style={styles.exerciseAltRow}>
-                            <Feather name="corner-down-right" size={12} color={theme.chalkDim} />
-                            <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
-                              {exercise.alternative}
-                            </ThemedText>
-                          </View>
-                        ) : null}
-                      </View>
                     </View>
 
                     <ExerciseDbThumb
@@ -2927,6 +2758,144 @@ export default function ActiveWorkoutScreen() {
                       <Feather name="more-horizontal" size={20} color={theme.text} />
                     </Pressable>
                   </View>
+                    <View style={styles.exerciseMeta}>
+                      {/* Imported exercises often carry no muscle group: an
+                          empty row here left a blank line under the name. */}
+                      {supersetLabel || translateMuscleGroup(t, exercise.muscleGroup) ? (
+                      <View style={styles.metaTopRow}>
+                        {supersetLabel ? (
+                          <ThemedText
+                            style={[
+                              styles.supersetChip,
+                              { color: theme.text, borderColor: theme.controlOutline },
+                            ]}
+                            testID={`chip-superset-${exIdx}`}
+                          >
+                            {t("activeWorkout.supersetChip", { label: supersetLabel })}
+                          </ThemedText>
+                        ) : null}
+                        <ThemedText
+                          style={[
+                            styles.metaMuscleLabel,
+                            { color: theme.chalkDim, flexShrink: 1 },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {translateMuscleGroup(t, exercise.muscleGroup)}
+                        </ThemedText>
+                      </View>
+                      ) : null}
+                      <ThemedText
+                        style={[styles.targetSetsLine, { color: theme.textSecondary }]}
+                        numberOfLines={1}
+                      >
+                        {t(
+                          isHold
+                            ? "activeWorkout.setsSecondsSummary"
+                            : "activeWorkout.setsRepsSummary",
+                          {
+                            sets: exercise.sets,
+                            // Hold targets are stored like "30-45s"; the summary
+                            // already appends "Sek.", so drop the trailing unit.
+                            reps: isHold
+                              ? exercise.reps.replace(/\s*s(?:ek\.?)?$/i, "")
+                              : exercise.reps,
+                          },
+                        )}
+                        {exercise.perSide ? t("activeWorkout.perSideSuffix") : ""}
+                      </ThemedText>
+                      {/* A variant in use stays in view; setting one is in
+                          the exercise menu. */}
+                      {hasVariant(ep.variant) ? (
+                        <Pressable
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setVariantIndex(exIdx);
+                          }}
+                          hitSlop={6}
+                          style={[styles.measureToggle, styles.variantChip, { backgroundColor: theme.chalk, borderColor: theme.chalk }]}
+                          accessibilityRole="button"
+                          testID={`button-variant-${exIdx}`}
+                        >
+                          <Feather name="sliders" size={12} color={theme.onChalk} />
+                          <ThemedText
+                            style={[styles.measureToggleText, styles.variantText, { color: theme.onChalk }]}
+                            numberOfLines={1}
+                          >
+                            {variantSummary(t, ep.variant)}
+                          </ThemedText>
+                        </Pressable>
+                      ) : null}
+                      {!hasVariant(ep.variant) && hasVariant(lastWeekExercise?.variant) ? (
+                        <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
+                          {t("activeWorkout.variant.lastTime", {
+                            variant: variantSummary(t, lastWeekExercise?.variant),
+                          })}
+                        </ThemedText>
+                      ) : null}
+                      {lastTop ? (
+                        // What to beat, where the eye already is: last
+                        // time's best set, then today's target or result.
+                        <View style={styles.topSetRow} testID={`top-set-${exIdx}`}>
+                          <ThemedText style={[styles.topSetLabel, { color: theme.chalkDim }]}>
+                            {t("activeWorkout.topSet.lastLabel")}
+                          </ThemedText>
+                          <ThemedText style={[styles.topSetText, { color: theme.text }]}>
+                            {formatTop(lastTop)}
+                          </ThemedText>
+                          {!todayTop && progression?.recommendedWeight ? (
+                            <>
+                              <Feather name="arrow-right" size={13} color={theme.chalkDim} />
+                              <ThemedText style={[styles.topSetText, { color: theme.text }]}>
+                                {t("activeWorkout.topSet.target", {
+                                  set: `${formatKg(progression.recommendedWeight)} kg${
+                                    progression.recommendedReps ? ` × ${progression.recommendedReps}` : ""
+                                  }`,
+                                })}
+                              </ThemedText>
+                            </>
+                          ) : null}
+                          {todayTop ? (
+                            <>
+                              <Feather
+                                name={beatLast ? "trending-up" : "arrow-right"}
+                                size={13}
+                                color={beatLast ? theme.chalk : theme.chalkDim}
+                              />
+                              <ThemedText
+                                style={[
+                                  styles.topSetText,
+                                  { color: beatLast ? theme.chalk : theme.chalkDim },
+                                ]}
+                              >
+                                {t("activeWorkout.topSet.today", { set: formatTop(todayTop) })}
+                              </ThemedText>
+                            </>
+                          ) : null}
+                        </View>
+                      ) : null}
+                      {isCurrentExercise && nextSetCoachMessage ? (
+                        <View style={styles.coachLine} testID="coach-line">
+                          <Feather name="zap" size={13} color={theme.textSecondary} style={styles.coachLineIcon} />
+                          <ThemedText style={[styles.coachLineText, { color: theme.textSecondary }]}>
+                            {nextSetCoachMessage}
+                          </ThemedText>
+                        </View>
+                      ) : null}
+                      {exercise.notes ? (
+                        <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
+                          {exercise.notes}
+                        </ThemedText>
+                      ) : null}
+                      {exercise.alternative ? (
+                        <View style={styles.exerciseAltRow}>
+                          <Feather name="corner-down-right" size={12} color={theme.chalkDim} />
+                          <ThemedText style={[styles.exerciseCue, { color: theme.chalkDim }]}>
+                            {exercise.alternative}
+                          </ThemedText>
+                        </View>
+                      ) : null}
+                    </View>
                 </View>
                 </Swipeable>
 
@@ -3133,27 +3102,6 @@ export default function ActiveWorkoutScreen() {
             </AnimatedPressable>
           ) : (
             <View style={styles.bottomBarActions}>
-              <Pressable
-                onPress={() => {
-                  if (currentExerciseIndex > 0) {
-                    jumpToExercise(currentExerciseIndex - 1);
-                  }
-                }}
-                disabled={currentExerciseIndex === 0}
-                style={[
-                  styles.bottomNavBtn,
-                  {
-                    borderColor: theme.border,
-                    opacity: currentExerciseIndex === 0 ? 0.35 : 1,
-                  },
-                ]}
-                testID="button-prev-exercise"
-                hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={t("activeWorkout.previousExercise")}
-              >
-                <Feather name="chevron-left" size={22} color={theme.text} />
-              </Pressable>
               {/* The label and the emphasis both follow progress. This button
                   said "Früh beenden" at every point in the session, including
                   the moment every set was done — so the only way to finish a
@@ -3242,25 +3190,6 @@ export default function ActiveWorkoutScreen() {
                     <Feather name="chevron-right" size={18} color={theme.iron} />
                   </Pressable>
                   )}
-                  <Pressable
-                    onPress={handleFinishWorkout}
-                    style={[
-                      styles.finishEarlyBtn,
-                      { borderColor: theme.controlOutline },
-                    ]}
-                    testID="button-skip-finish"
-                    accessibilityRole="button"
-                    accessibilityLabel={t("activeWorkout.finishEarly")}
-                  >
-                    <ThemedText
-                      style={[
-                        styles.finishEarlyText,
-                        { color: theme.textSecondary },
-                      ]}
-                    >
-                      {t("activeWorkout.finish")}
-                    </ThemedText>
-                  </Pressable>
                 </>
               )}
             </View>
@@ -3327,18 +3256,14 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     backgroundColor: c.panelBottom,
   },
   exerciseSectionActive: {
-    // "Which exercise am I on?" has to read in peripheral vision: the current
-    // panel is warm and edged in the signal colour; the others recede.
+    // "Which exercise am I on?" reads in peripheral vision: the current panel
+    // is warm and edged in the signal colour — the screen's one orange.
     borderColor: c.signal,
     borderTopColor: c.signal,
-    borderWidth: 1.5,
-    borderTopWidth: 1.5,
+    borderWidth: 1,
+    borderTopWidth: 1,
   },
-  exerciseSectionIdle: {
-    // Recede, but stay readable — at 0.72 the secondary text on these panels
-    // fell to light grey on anthracite. The signal edge marks the current one.
-    opacity: 0.88,
-  },
+  exerciseSectionIdle: {},
   loadingContainer: {
     flex: 1,
     alignItems: "center",
@@ -3373,8 +3298,15 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     textAlign: "center",
     width: "100%",
   },
-  headerSideSpacer: {
-    width: 40,
+  headerFinish: {
+    minWidth: 40,
+    height: 40,
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
+  headerFinishText: {
+    fontSize: 15,
+    fontWeight: "600",
   },
   exerciseMenuBtn: {
     width: 36,
@@ -3392,30 +3324,33 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: Spacing.sm,
-    marginTop: 6,
+    gap: 2,
+    marginTop: 2,
   },
   headerChip: {
+    // Quiet text controls, not outlined pills: three bordered capsules under
+    // the title were the busiest thing on the screen.
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    height: 28,
-    paddingHorizontal: 10,
+    gap: 4,
+    height: 26,
+    paddingHorizontal: 8,
     borderRadius: BorderRadius.full,
-    borderWidth: 1,
   },
   headerChipText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   timerBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+    paddingHorizontal: 8,
   },
   timerBadgeText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
   },
   progressBarContainer: {
     flexDirection: "row",
@@ -3424,13 +3359,13 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   progressBarBg: {
     flex: 1,
-    height: 6,
-    borderRadius: 3,
+    height: 3,
+    borderRadius: 2,
     overflow: "hidden",
   },
   progressBarFill: {
     height: "100%",
-    borderRadius: 3,
+    borderRadius: 2,
   },
   progressGradient: {
     flex: 1,
@@ -3449,11 +3384,12 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     gap: Spacing.xs,
   },
   exerciseChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.md,
-    minWidth: 72,
-    maxWidth: 170,
+    flexDirection: "row",
+    alignItems: "center",
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: BorderRadius.full,
+    maxWidth: 210,
     gap: 6,
   },
   exerciseChipTop: {
@@ -3463,14 +3399,15 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   exerciseChipNumber: {
     fontSize: 12,
-    lineHeight: 17,
-    fontFamily: "Oswald_600SemiBold",
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
+    fontWeight: "600",
   },
   exerciseChipLabel: {
     flexShrink: 1,
-    fontSize: 13,
-    lineHeight: 17,
-    fontFamily: "Oswald_600SemiBold",
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "600",
   },
   exerciseChipDots: {
     flexDirection: "row",
@@ -3482,8 +3419,9 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     borderRadius: 3,
   },
   exerciseChipMeta: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
+    fontVariant: ["tabular-nums"],
   },
   exerciseReorderBtnPressed: {
     opacity: 0.55,
@@ -3514,10 +3452,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     alignSelf: "flex-start",
     columnGap: 8,
     rowGap: 2,
-    marginTop: Spacing.sm,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: BorderRadius.sm,
+    marginTop: 6,
   },
   topSetLabel: {
     fontSize: 11,
@@ -3634,7 +3569,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   exerciseHeaderRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: Spacing.md,
     pointerEvents: "box-none",
   },
@@ -3676,7 +3611,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     fontWeight: "700",
     fontFamily: "Oswald_700Bold",
     letterSpacing: 0.2,
-    marginBottom: Spacing.sm,
+    marginBottom: 2,
     flexShrink: 1,
     flexWrap: "wrap",
   },
@@ -3742,9 +3677,22 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     letterSpacing: 0.4,
   },
   targetSetsLine: {
-    fontSize: 15,
-    fontWeight: "600",
-    fontFamily: "Oswald_600SemiBold",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  coachLine: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    marginTop: 2,
+  },
+  coachLineIcon: {
+    marginTop: 3,
+  },
+  coachLineText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
   },
   coachHintBanner: {
     flexDirection: "row",
@@ -3992,18 +3940,20 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     paddingVertical: 10,
   },
   restBarTime: {
-    fontSize: 18,
-    fontWeight: "800",
-    fontVariant: ["tabular-nums"],
+    fontSize: 24,
+    lineHeight: 30,
+    fontFamily: "IBMPlexMono_500Medium",
   },
   restBarSpacer: {
     flex: 1,
   },
   restBarStep: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
+    // Filled quiet controls; outlined boxes next to a filled skip made three
+    // different button styles in one row.
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: BorderRadius.full,
+    backgroundColor: "rgba(236,233,225,0.08)",
   },
   restBarStepText: {
     fontSize: 13,
@@ -4011,8 +3961,8 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   restBarSkip: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: BorderRadius.md,
+    paddingVertical: 8,
+    borderRadius: BorderRadius.full,
   },
   nextButton: {
     flexDirection: "row",

@@ -146,7 +146,9 @@
       "discardMessage": "The sets you've logged in this workout will be lost.",
       "minutes": "{{count}} min",
       "hours": "{{count}} h",
-      "days": "{{count}} d"
+      "days": "{{count}} d",
+      "liveMeta": "Running for {{duration}}",
+      "staleMeta": "Unfinished · {{duration}} ago"
     },
     "exerciseCount_one": "{{count}} exercise",
     "exerciseCount_other": "{{count}} exercises",
@@ -667,7 +669,8 @@
       "last": "Last {{set}}",
       "next": "Next: {{field}}",
       "delete": "Delete"
-    }
+    },
+    "repsUnit": "reps"
   },
   "postWorkout": {
     "workoutComplete": "Workout Complete",

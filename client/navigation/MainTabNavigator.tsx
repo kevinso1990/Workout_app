@@ -13,6 +13,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { ScreenGradient } from "@/components/surface/ScreenGradient";
 import { HeaderTitle } from "@/components/HeaderTitle";
 import { CoachHeaderButton } from "@/components/CoachHeaderButton";
+import { CreatePlanFab } from "@/components/CreatePlanFab";
 import { WorkoutTimerBar } from "@/components/workout/WorkoutTimerBar";
 import { Colors } from "@/constants/theme";
 import type { Palette } from "@/constants/palettes";
@@ -146,6 +147,9 @@ export default function MainTabNavigator() {
             headerTitleAlign: "center",
             // The coach is always one tap away, not only when today's tip shows.
             headerRight: () => <CoachHeaderButton />,
+            // New plan / quick workout: a + in the bar, not a floating button
+            // over the week card.
+            headerLeft: () => <CreatePlanFab placement="header" />,
             tabBarIcon: ({ color, focused }) => (
               <TabBarIcon name="clipboard" color={color} focused={focused} />
             ),

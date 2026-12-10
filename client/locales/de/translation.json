@@ -146,7 +146,9 @@
       "discardMessage": "Die bisher geloggten Sätze dieses Trainings gehen verloren.",
       "minutes": "{{count}} Min.",
       "hours": "{{count}} Std.",
-      "days": "{{count}} Tg."
+      "days": "{{count}} Tg.",
+      "liveMeta": "Läuft seit {{duration}}",
+      "staleMeta": "Nicht beendet · vor {{duration}}"
     },
     "exerciseCount_one": "{{count}} Übung",
     "exerciseCount_other": "{{count}} Übungen",
@@ -568,7 +570,8 @@
       "last": "Zuletzt {{set}}",
       "next": "Weiter: {{field}}",
       "delete": "Löschen"
-    }
+    },
+    "repsUnit": "Wdh."
   },
   "postWorkout": {
     "workoutComplete": "Training abgeschlossen",

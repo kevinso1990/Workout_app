@@ -92,16 +92,15 @@ export function ResumeWorkoutCard() {
     <View style={styles.card} testID="card-resume-workout">
       <PanelFill warm={live} />
       <View style={styles.textCol}>
-        <ThemedText style={styles.title}>
-          {live ? t("plans.resume.title") : t("plans.resume.staleTitle")}
+        {/* The session's name leads; when and how far is one quiet line. */}
+        <ThemedText style={styles.title} numberOfLines={1}>
+          {name}
         </ThemedText>
         <ThemedText style={[styles.subtitle, { color: theme.textSecondary }]} numberOfLines={1}>
-          {t(live ? "plans.resume.subtitle" : "plans.resume.staleSubtitle", {
-            name,
+          {t(live ? "plans.resume.liveMeta" : "plans.resume.staleMeta", {
             duration: formatElapsed(t, draft.workoutStartedAt),
           })}
-        </ThemedText>
-        <ThemedText style={[styles.subtitle, { color: theme.textSecondary }]}>
+          {" · "}
           {t("activeWorkout.setsProgress", { done, total })}
         </ThemedText>
       </View>
@@ -117,7 +116,7 @@ export function ResumeWorkoutCard() {
           accessibilityRole="button"
           testID="button-resume-workout"
         >
-          <Feather name="play" size={14} color={live ? theme.onSignal : theme.text} />
+          <Feather name="play" size={12} color={live ? theme.onSignal : theme.text} />
           <ThemedText style={[styles.resumeText, { color: live ? theme.onSignal : theme.text }]}>
             {t("plans.resume.continue")}
           </ThemedText>
@@ -125,12 +124,12 @@ export function ResumeWorkoutCard() {
         <Pressable
           onPress={() => void discard()}
           hitSlop={8}
+          style={({ pressed }) => [styles.discardBtn, pressed && { opacity: 0.6 }]}
           accessibilityRole="button"
+          accessibilityLabel={t("plans.resume.discard")}
           testID="button-discard-workout"
         >
-          <ThemedText style={[styles.discardText, { color: theme.textSecondary }]}>
-            {t("plans.resume.discard")}
-          </ThemedText>
+          <Feather name="x" size={18} color={theme.textSecondary} />
         </Pressable>
       </View>
     </View>
@@ -142,8 +141,10 @@ const makeStyles = (c: Palette) =>
     card: {
       flexDirection: "row",
       alignItems: "center",
-      gap: Spacing.md,
-      padding: Spacing.lg,
+      gap: Spacing.sm,
+      paddingVertical: Spacing.md,
+      paddingLeft: Spacing.lg,
+      paddingRight: Spacing.sm,
       marginBottom: Spacing.lg,
       ...panelFrame(c),
     },
@@ -153,30 +154,34 @@ const makeStyles = (c: Palette) =>
       gap: 2,
     },
     title: {
-      fontSize: 16,
+      fontSize: 15,
       fontWeight: "700",
     },
     subtitle: {
       fontSize: 13,
     },
     actions: {
+      flexDirection: "row",
       alignItems: "center",
-      gap: Spacing.sm,
+      gap: 4,
+    },
+    discardBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
     },
     resumeBtn: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 6,
-      paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.sm,
+      gap: 5,
+      paddingHorizontal: 14,
+      height: 36,
       borderRadius: BorderRadius.full,
     },
     resumeText: {
       fontSize: 14,
       fontWeight: "700",
-    },
-    discardText: {
-      fontSize: 13,
-      fontWeight: "600",
     },
   });

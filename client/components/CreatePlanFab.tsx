@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from "react";
 import { Platform, StyleSheet, Pressable, View, Modal } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { ActivityIcon } from "@/components/schedule/activityIcons";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -33,14 +33,20 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function CreatePlanFab({
   hidden = false,
+  placement = "floating",
 }: {
+  /**
+   * "header": a plain + in the navigation bar. On the plans tab the floating
+   * button sat on top of the week card's content.
+   */
+  placement?: "floating" | "header";
   /**
    * Slide the button out of the way (e.g. while the list behind it is being
    * scrolled down), so it doesn't sit on top of the content being read.
    */
   hidden?: boolean;
 } = {}) {
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = React.useContext(BottomTabBarHeightContext) ?? 0;
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -163,33 +169,46 @@ export function CreatePlanFab({
 
   return (
     <>
-      <View
-        style={[
-          styles.container,
-          Platform.OS === "web" ? styles.containerWeb : null,
-          { bottom: fabBottom },
-        ]}
-        pointerEvents="box-none"
-      >
-        <AnimatedPressable
+      {placement === "header" ? (
+        <Pressable
           onPress={openSheet}
-          onPressIn={() => {
-            scale.value = withSpring(0.9, { damping: 15, stiffness: 200 });
-          }}
-          onPressOut={() => {
-            scale.value = withSpring(1, { damping: 15, stiffness: 200 });
-          }}
-          style={animatedStyle}
-          disabled={hidden}
+          hitSlop={10}
+          style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.6 }]}
           testID="button-fab-create"
           accessibilityRole="button"
           accessibilityLabel={t("addWorkout.fabLabel")}
         >
-          <View style={[styles.fab, { backgroundColor: theme.primary }]}>
-            <Feather name="plus" size={24} color={theme.onChalk} />
-          </View>
-        </AnimatedPressable>
-      </View>
+          <Feather name="plus" size={24} color={theme.text} />
+        </Pressable>
+      ) : (
+        <View
+          style={[
+            styles.container,
+            Platform.OS === "web" ? styles.containerWeb : null,
+            { bottom: fabBottom },
+          ]}
+          pointerEvents="box-none"
+        >
+          <AnimatedPressable
+            onPress={openSheet}
+            onPressIn={() => {
+              scale.value = withSpring(0.9, { damping: 15, stiffness: 200 });
+            }}
+            onPressOut={() => {
+              scale.value = withSpring(1, { damping: 15, stiffness: 200 });
+            }}
+            style={animatedStyle}
+            disabled={hidden}
+            testID="button-fab-create"
+            accessibilityRole="button"
+            accessibilityLabel={t("addWorkout.fabLabel")}
+          >
+            <View style={[styles.fab, { backgroundColor: theme.primary }]}>
+              <Feather name="plus" size={24} color={theme.onChalk} />
+            </View>
+          </AnimatedPressable>
+        </View>
+      )}
 
       <Modal
         visible={sheetOpen}
@@ -303,6 +322,9 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   containerWeb: {
     position: "fixed" as "absolute",
     zIndex: 9999,
+  },
+  headerBtn: {
+    paddingHorizontal: 16,
   },
   fab: {
     width: 48,
