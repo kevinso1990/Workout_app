@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef} from "react";
+import React, { useState, useMemo, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
+import { useNavigation } from "@react-navigation/native";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import Animated, {
@@ -248,8 +249,7 @@ function ExerciseCardBase({
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(Math.min(index * 30, 300)).duration(300)}
-      style={styles.cardWrapper}
+      entering={FadeInDown.delay(Math.min(index * 20, 200)).duration(250)}
     >
       <AnimatedPressable
         onPress={handlePress}
@@ -258,49 +258,29 @@ function ExerciseCardBase({
         onPressOut={handlePressOut}
         style={[
           animatedStyle,
-          styles.exerciseCard,
+          styles.exerciseRow,
+          index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hairline },
         ]}
         testID={`card-exercise-${exercise.id}`}
       >
-        <PanelFill radius={18} />
-        <View style={styles.imageContainer}>
-          <ServerExerciseThumb
-            exerciseName={exercise.name}
-            style={styles.cardExerciseImage}
-            onPress={onDetailPress}
-            testID={`thumb-server-${exercise.id}`}
-          />
-        </View>
-        <ThemedText style={styles.exerciseName} numberOfLines={2}>
-          {getExerciseDisplayName(exercise, i18n.language)}
-        </ThemedText>
-        <View
-          style={[
-            styles.muscleTag,
-            { backgroundColor: theme.chipIdle },
-          ]}
-        >
-          <ThemedText
-            style={[
-              styles.muscleTagText,
-              { color: theme.chalkDim },
-            ]}
-          >
-            {translateMuscleGroup(t, exercise.muscleGroup)}
+        {/* A list row, not a grid tile: 1 000+ exercises are scanned by
+            name, and a two-column grid of centred cards showed four per
+            screen. Thumbnail opens the demo, the row opens the history. */}
+        <ServerExerciseThumb
+          exerciseName={exercise.name}
+          style={styles.rowThumb}
+          onPress={onDetailPress}
+          testID={`thumb-server-${exercise.id}`}
+        />
+        <View style={styles.rowText}>
+          <ThemedText style={styles.exerciseName} numberOfLines={2}>
+            {getExerciseDisplayName(exercise, i18n.language)}
+          </ThemedText>
+          <ThemedText style={[styles.rowMeta, { color: theme.textSecondary }]} numberOfLines={1}>
+            {translateMuscleGroup(t, exercise.muscleGroup)} · {translateEquipment(t, exercise.equipment)}
+            {exercise.isCustom ? ` · ${t("exercisesScreen.createModal.customBadge")}` : ""}
           </ThemedText>
         </View>
-        <ThemedText
-          style={[styles.equipmentText, { color: theme.textSecondary }]}
-        >
-          {translateEquipment(t, exercise.equipment)}
-        </ThemedText>
-        {exercise.isCustom ? (
-          <View style={[styles.customBadge, { backgroundColor: theme.primary + "20" }]}>
-            <ThemedText style={[styles.customBadgeText, { color: theme.primary }]}>
-              {t("exercisesScreen.createModal.customBadge")}
-            </ThemedText>
-          </View>
-        ) : null}
       </AnimatedPressable>
     </Animated.View>
   );
@@ -894,6 +874,7 @@ function ExerciseProgressModal({
 }
 
 export default function ExercisesScreen() {
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
@@ -1102,6 +1083,44 @@ export default function ExercisesScreen() {
     setSelectedFilter(filter);
   };
 
+  // Create and online search live in the bar, as + does on the plans tab:
+  // two full-width buttons above the search pushed the list below the fold.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            setCreatePrefill("");
+            setShowCreateModal(true);
+          }}
+          hitSlop={10}
+          style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t("exercisesScreen.createAction")}
+          testID="button-create-exercise"
+        >
+          <Feather name="plus" size={24} color={theme.text} />
+        </Pressable>
+      ),
+      headerRight: () => (
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            setShowAPIModal(true);
+          }}
+          hitSlop={10}
+          style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t("exercisesScreen.browseAction")}
+          testID="button-search-database"
+        >
+          <Feather name="globe" size={22} color={theme.text} />
+        </Pressable>
+      ),
+    });
+  }, [navigation, styles, t, theme.text]);
+
   const renderItem = useCallback(
     ({ item, index }: { item: ExerciseItem; index: number }) => (
       <ExerciseCard
@@ -1155,9 +1174,7 @@ export default function ExercisesScreen() {
         data={rankedExercises}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        initialNumToRender={12}
+        initialNumToRender={14}
         maxToRenderPerBatch={12}
         windowSize={7}
         removeClippedSubviews
@@ -1175,36 +1192,6 @@ export default function ExercisesScreen() {
         }
         ListHeaderComponent={
           <View style={styles.headerContainer}>
-            <View style={styles.actionButtons}>
-              <Pressable
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  setCreatePrefill("");
-                  setShowCreateModal(true);
-                }}
-                style={[styles.actionButton, { backgroundColor: theme.primary }]}
-                testID="button-create-exercise"
-              >
-                <Feather name="plus" size={18} color={theme.onChalk} />
-                <ThemedText style={styles.actionButtonText}>{t("exercisesScreen.createAction")}</ThemedText>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  setShowAPIModal(true);
-                }}
-                style={[
-                  styles.actionButton,
-                  { borderWidth: 1, borderColor: theme.controlOutline },
-                ]}
-                testID="button-search-database"
-              >
-                <Feather name="globe" size={18} color={theme.primary} />
-                <ThemedText style={[styles.actionButtonText, { color: theme.primary }]}>
-                  {t("exercisesScreen.browseAction")}
-                </ThemedText>
-              </Pressable>
-            </View>
             <View
               style={[
                 styles.searchContainer,
@@ -1269,7 +1256,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   headerContainer: {
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.xs,
   },
   emptyState: {
     alignItems: "center",
@@ -1346,46 +1333,40 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     fontWeight: "500",
   },
   exerciseCount: {
-    marginTop: Spacing.md,
-    fontSize: 13,
-    textAlign: "center",
+    marginTop: Spacing.lg,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
-  row: {
-    gap: Spacing.md,
-    marginBottom: Spacing.md,
+  headerBtn: {
+    paddingHorizontal: 16,
   },
-  cardWrapper: {
-    flex: 1,
-    maxWidth: "50%",
-  },
-  // Floating panels like every other section; a lighter shadow, since a
-  // catalogue grid draws many of them at once.
-  // Fills the row, so both cards of a row end on one line however long the
-  // name or whether one carries the "Eigene" badge.
-  exerciseCard: {
-    flex: 1,
-    padding: Spacing.lg,
+  exerciseRow: {
+    flexDirection: "row",
     alignItems: "center",
-    ...panelFrame(c, 18),
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
+    gap: Spacing.md,
+    paddingVertical: Spacing.md,
   },
-  exerciseIcon: {
+  rowThumb: {
     width: 56,
     height: 56,
-    borderRadius: BorderRadius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.md,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: c.backgroundSecondary,
+  },
+  rowText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   exerciseName: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "600",
-    fontFamily: "Oswald_600SemiBold",
-    textAlign: "center",
-    marginBottom: Spacing.sm,
-    minHeight: 40,
+    lineHeight: 21,
+  },
+  rowMeta: {
+    fontSize: 13,
   },
   muscleTag: {
     paddingHorizontal: Spacing.sm,

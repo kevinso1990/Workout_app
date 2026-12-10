@@ -13,7 +13,7 @@ import type { Palette } from "@/constants/palettes";
 import { useTheme } from "@/hooks/useTheme";
 import type { Exercise, PlanSchedule, WorkoutDay } from "@/lib/storage";
 import { translateDayName } from "@/lib/dayNameLabel";
-import { sessionHueIndex, sessionLetter, sessionSlots, supersetLabels } from "@/lib/planStructure";
+import { sessionHueIndex, sessionSlots, supersetLabels } from "@/lib/planStructure";
 import { mobilityHue, sessionHues } from "@/constants/palettes";
 import { isMobilityDay } from "@/lib/mobilitySplit";
 import { useCommitmentLabels } from "@/components/schedule/CommitmentEditor";
@@ -48,6 +48,7 @@ function PlanExerciseRow({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { t } = useTranslation();
   const localizeName = useLocalizeExerciseName();
+  const muscle = exercise.muscleGroup?.trim() ? translateMuscleGroup(t, exercise.muscleGroup) : "";
   return (
     <Animated.View
       entering={FadeInDown.delay(40 + index * 24).duration(220)}
@@ -63,26 +64,22 @@ function PlanExerciseRow({
         <Text style={styles.exerciseTitle} numberOfLines={2}>
           {localizeName(exercise.name)}
         </Text>
-        <View style={styles.tagRow}>
-          {supersetLabel ? (
-            <View style={[styles.muscleTag, styles.supersetTag, { borderColor: theme.controlOutline }]}>
-              <Text style={[styles.muscleTagText, { color: theme.text }]}>{supersetLabel}</Text>
-            </View>
-          ) : null}
-          <View
-            style={[
-              styles.muscleTag,
-              { backgroundColor: theme.ironElevated2 },
-            ]}
-          >
-            <Text
-              style={[styles.muscleTagText, { color: theme.chalkDim }]}
-              numberOfLines={1}
-            >
-              {translateMuscleGroup(t, exercise.muscleGroup)}
-            </Text>
+        {/* Plain meta text, not a chip: an exercise without a muscle group
+            drew an empty grey box under its name. */}
+        {supersetLabel || muscle ? (
+          <View style={styles.tagRow}>
+            {supersetLabel ? (
+              <View style={[styles.muscleTag, styles.supersetTag, { borderColor: theme.controlOutline }]}>
+                <Text style={[styles.muscleTagText, { color: theme.text }]}>{supersetLabel}</Text>
+              </View>
+            ) : null}
+            {muscle ? (
+              <Text style={styles.exerciseMeta} numberOfLines={1}>
+                {muscle}
+              </Text>
+            ) : null}
           </View>
-        </View>
+        ) : null}
       </View>
       <View style={styles.exerciseSetsCol}>
         <Text style={styles.setsLine}>
@@ -125,7 +122,6 @@ function SessionRow({
   const [open, setOpen] = useState(initiallyOpen);
   const name = translateDayName(t, day.dayName);
   const mobility = isMobilityDay(day);
-  const marker = sessionLetter(day.dayName) ?? String(dayIndex + 1);
   const hue = mobility
     ? mobilityHue
     : sessionHues[sessionHueIndex(day.dayName, dayIndex, sessionHues.length)];
@@ -160,32 +156,25 @@ function SessionRow({
           accessibilityLabel={name}
           testID={`button-toggle-day-${dayIndex}`}
         >
-          {/* Filled in the session's own colour — the same one its dots
-              wear in the week strip. */}
-          <View style={[styles.marker, { backgroundColor: hue }]}>
-            {mobility ? (
-              <Feather name="wind" size={17} color={theme.onSessionHue} />
-            ) : (
-              <Text style={[styles.markerText, { color: theme.onSessionHue }]}>{marker}</Text>
-            )}
-          </View>
+          {/* A slim bar in the session's own colour — the one its dots wear
+              in the week strip. A 40 pt lettered disc repeated the letter
+              already in the name and out-weighed it. */}
+          <View style={[styles.marker, { backgroundColor: hue }]} />
           <View style={styles.headerTextCol}>
             <Text style={styles.dayName} numberOfLines={2}>
               {name}
             </Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.exerciseCountMeta} numberOfLines={1}>
-                {[t("planDetail.exerciseCount", { count: day.exercises.length }), slots]
-                  .filter(Boolean)
-                  .join("  ·  ")}
-              </Text>
-              <Feather
-                name={open ? "chevron-up" : "chevron-down"}
-                size={14}
-                color={theme.chalkDim}
-              />
-            </View>
+            <Text style={styles.exerciseCountMeta} numberOfLines={1}>
+              {[t("planDetail.exerciseCount", { count: day.exercises.length }), slots]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
           </View>
+          <Feather
+            name={open ? "chevron-up" : "chevron-down"}
+            size={18}
+            color={theme.chalkDim}
+          />
         </Pressable>
       </View>
 
@@ -297,14 +286,13 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   sessionBody: {
     paddingBottom: 8,
-    paddingLeft: 52,
+    paddingLeft: 16,
   },
   marker: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 4,
+    alignSelf: "stretch",
+    minHeight: 36,
+    borderRadius: 2,
   },
   markerText: {
     fontSize: 16,
@@ -336,8 +324,8 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     marginTop: 3,
   },
   exerciseCountMeta: {
-    flexShrink: 1,
-    fontSize: 12,
+    marginTop: 3,
+    fontSize: 13,
     fontWeight: "500",
     color: c.chalkDim,
   },
@@ -346,7 +334,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     minWidth: 0,
   },
   dayName: {
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 21,
     fontWeight: "700",
     fontFamily: "Archivo_700Bold",
@@ -391,12 +379,13 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     lineHeight: 19,
   },
   exerciseMeta: {
-    fontSize: 12,
+    fontSize: 13,
     color: c.chalkDim,
     lineHeight: 16,
   },
   tagRow: {
     flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   supersetTag: {
@@ -424,8 +413,9 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     minWidth: 52,
   },
   setsLine: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: "600",
+    fontVariant: ["tabular-nums"],
     color: c.chalk,
     lineHeight: 16,
   },

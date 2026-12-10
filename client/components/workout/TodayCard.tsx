@@ -257,24 +257,24 @@ export function TodayCard({
               the thing to act on. */}
           {nextShown ? (
             <View style={[styles.sessionRow, { borderTopColor: theme.hairline }]} testID="row-today-next">
-              {/* In the session's plan colour, as in the week and the plan. */}
-              <View
-                style={[
-                  styles.weekdayBadge,
-                  {
-                    backgroundColor:
-                      sessionHues[sessionHueIndex(nextShown.dayName, nextShown.dayIndex, sessionHues.length)],
-                  },
-                ]}
-              >
-                <ThemedText style={[styles.weekdayBadgeText, { color: theme.onSessionHue }]}>
-                  {dayLabel(nextShown.weekday)}
-                </ThemedText>
-              </View>
               <View style={styles.statusText}>
-                <ThemedText style={[styles.rowOverline, { color: theme.textSecondary }]}>
-                  {t("plans.today.nextOverline")}
-                </ThemedText>
+                {/* The weekday joins the overline with the session's plan
+                    colour as a dot — a 40 pt coloured disc pushed the whole
+                    block right and out-weighed the session name. */}
+                <View style={styles.overlineRow}>
+                  <View
+                    style={[
+                      styles.hueDot,
+                      {
+                        backgroundColor:
+                          sessionHues[sessionHueIndex(nextShown.dayName, nextShown.dayIndex, sessionHues.length)],
+                      },
+                    ]}
+                  />
+                  <ThemedText style={[styles.rowOverline, { color: theme.textSecondary }]}>
+                    {t("plans.today.nextOverline")} · {dayLabel(nextShown.weekday)}
+                  </ThemedText>
+                </View>
                 <ThemedText style={styles.rowTitle} numberOfLines={1}>
                   {translateDayName(t, nextShown.dayName)}
                 </ThemedText>
@@ -426,6 +426,16 @@ const makeStyles = (c: Palette) =>
     mobilityTitle: {
       fontSize: 15,
       fontWeight: "700",
+    },
+    overlineRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    hueDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
     },
     weekdayBadge: {
       width: 40,
