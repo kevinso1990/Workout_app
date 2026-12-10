@@ -693,7 +693,8 @@
     "notesOptional": "Notes (optional)",
     "notesPlaceholder": "How did it go?",
     "saving": "Saving...",
-    "saveDone": "Save & Done"
+    "saveDone": "Save & Done",
+    "exercisesTitle": "Exercises"
   },
   "progress": {
     "title": "Progress",

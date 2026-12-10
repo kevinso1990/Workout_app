@@ -445,11 +445,11 @@ export function HevySetRow({
   const previousLabel = formatPrevious(lastWeekData, isBodyweight);
   const repsNum = parseInt(String(setData.reps).replace(/\D/g, ""), 10) || 0;
   const weightNum = parseFloat(String(setData.weight).replace(",", ".")) || 0;
-  // Upcoming sets with nothing typed stay blank: a column of dashes read as
-  // missing data. A completed set with no value still says so.
-  const emptyCell = setData.completed ? "—" : "";
-  const weightDisplay = setData.weight?.trim() ? formatKg(setData.weight) : emptyCell;
-  const repsDisplay = setData.reps?.trim() ? setData.reps : emptyCell;
+  // Upcoming sets stay blank — their values appear when the set opens. Some
+  // carried a prefilled "6", others dashes, so the column looked random. A
+  // completed set with no value still says so.
+  const weightDisplay = !setData.completed ? "" : setData.weight?.trim() ? formatKg(setData.weight) : "—";
+  const repsDisplay = !setData.completed ? "" : setData.reps?.trim() ? setData.reps : "—";
 
 
   const handleCheck = () => {

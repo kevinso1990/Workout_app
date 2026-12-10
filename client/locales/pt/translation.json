@@ -139,7 +139,8 @@
     "notesOptional": "Notas (opcional)",
     "notesPlaceholder": "Como foi?",
     "saving": "Salvando...",
-    "saveDone": "Salvar e finalizar"
+    "saveDone": "Salvar e finalizar",
+    "exercisesTitle": "Exercícios"
   },
   "progress": {
     "title": "Progresso",

@@ -104,41 +104,6 @@ const MUSCLE_GROUPS = [
   "Forearms",
 ].map((name) => ({ name, color: getMuscleGroupMeta(name).color }));
 
-function StatCard({
-  icon,
-  label,
-  value,
-  index,
-}: {
-  icon: keyof typeof Feather.glyphMap;
-  label: string;
-  value: string;
-  index: number;
-}) {
-  const { theme } = useTheme();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
-
-  return (
-    <Animated.View
-      entering={FadeInDown.delay(index * 100).duration(400)}
-      style={[styles.statCard, panelFrame(theme)]}
-    >
-      <PanelFill />
-      {/* Neutral on purpose: colour on this tab is reserved for load. */}
-      <View style={[styles.statIcon, { backgroundColor: theme.chipIdle }]}>
-        <Feather name={icon} size={18} color={theme.text} />
-      </View>
-      {/* No adjustsFontSizeToFit: on iOS it shrank a lone "0" to a dot. */}
-      <ThemedText style={styles.statValue} numberOfLines={1}>
-        {value}
-      </ThemedText>
-      <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-        {label}
-      </ThemedText>
-    </Animated.View>
-  );
-}
-
 function VolumeChart({
   data,
   index,
@@ -518,9 +483,6 @@ function RecordsCard({ records, index }: { records: PersonalRecord[]; index: num
               i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hairline },
             ]}
           >
-            <View style={[styles.recordIcon, { backgroundColor: theme.chipIdle }]}>
-              <Feather name="award" size={16} color={theme.text} />
-            </View>
             <View style={styles.recordText}>
               <ThemedText style={styles.recordName} numberOfLines={1}>
                 {localizeExerciseName(r.exerciseName, i18n.language)}
@@ -622,26 +584,9 @@ function WorkoutHistoryItem({
         style={[
           animatedStyle,
           styles.historyItem,
-          panelFrame(theme),
+          index > 0 && { borderTopColor: theme.hairline, borderTopWidth: StyleSheet.hairlineWidth },
         ]}
       >
-        <PanelFill />
-        <View
-          style={[
-            styles.historyIcon,
-            {
-              backgroundColor: cardio
-                ? "#FEF3C7"
-                : theme.success + "20",
-            },
-          ]}
-        >
-          <Feather
-            name={cardio ? "zap" : "check-circle"}
-            size={20}
-            color={cardio ? "#D97706" : theme.success}
-          />
-        </View>
         <View style={styles.historyInfo}>
           <ThemedText style={styles.historyTitle}>
             {cardio ? sessionDisplayTitle(session) : translateDayName(t, session.dayName)}
@@ -654,22 +599,13 @@ function WorkoutHistoryItem({
                   rpe: session.cardio?.rpe ?? "—",
                 })}
               </ThemedText>
-            ) : volume > 0 ? (
-              <View style={styles.historyMetaItem}>
-                <Feather name="trending-up" size={12} color={theme.textSecondary} />
-                <ThemedText style={[styles.historyMetaText, { color: theme.textSecondary }]}>
-                  {(volume / 1000).toFixed(1)}k kg
-                </ThemedText>
-              </View>
-            ) : null}
-            {duration ? (
-              <View style={styles.historyMetaItem}>
-                <Feather name="clock" size={12} color={theme.textSecondary} />
-                <ThemedText style={[styles.historyMetaText, { color: theme.textSecondary }]}>
-                  {duration}
-                </ThemedText>
-              </View>
-            ) : null}
+            ) : (
+              <ThemedText style={[styles.historyMetaText, { color: theme.textSecondary }]}>
+                {[volume > 0 ? formatVolume(volume, i18n.language) : null, duration]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </ThemedText>
+            )}
           </View>
         </View>
         <ThemedText style={[styles.historyDate, { color: theme.textSecondary }]}>
@@ -1311,36 +1247,30 @@ export default function ProgressScreen({ header }: { header?: React.ReactNode } 
             <ThemedText style={styles.sectionTitle}>{t("progress.weeklySummaryTitle")}</ThemedText>
           </View>
 
-          <View style={styles.statsRow}>
-            <StatCard
-              icon="calendar"
-              label={t("progress.weekWorkouts")}
-              value={week.workouts.toString()}
-              index={3}
-            />
-            <StatCard
-              icon="layers"
-              label={t("progress.weekSets")}
-              value={week.sets.toString()}
-              index={4}
-            />
-          </View>
-
-          <View style={styles.statsRow}>
-            <StatCard
-              icon="bar-chart-2"
-              label={t("progress.weekVolume")}
-              value={formatVolume(week.volume, i18n.language)}
-              index={4}
-            />
-            {/* The streak has its own card above; the week gets its time. */}
-            <StatCard
-              icon="clock"
-              label={t("progress.weekTime")}
-              value={formatTrainingTime(week.minutes)}
-              index={4}
-            />
-          </View>
+          {/* One quiet strip, not four tiles: four big zeros on a Monday
+              were the loudest thing on the tab. */}
+          <Animated.View
+            entering={FadeInDown.delay(300).duration(400)}
+            style={[styles.weekStrip, panelFrame(theme)]}
+            testID="week-stats"
+          >
+            <PanelFill />
+            {[
+              { label: t("progress.weekWorkouts"), value: week.workouts.toString() },
+              { label: t("progress.weekSets"), value: week.sets.toString() },
+              { label: t("progress.weekVolume"), value: week.volume > 0 ? formatVolume(week.volume, i18n.language) : "0" },
+              { label: t("progress.weekTime"), value: formatTrainingTime(week.minutes) },
+            ].map((item, i) => (
+              <View key={i} style={[styles.weekStat, i > 0 && { borderLeftColor: theme.hairline, borderLeftWidth: StyleSheet.hairlineWidth }]}>
+                <ThemedText style={styles.weekStatValue} numberOfLines={1}>
+                  {item.value}
+                </ThemedText>
+                <ThemedText style={[styles.weekStatLabel, { color: theme.textSecondary }]} numberOfLines={1}>
+                  {item.label}
+                </ThemedText>
+              </View>
+            ))}
+          </Animated.View>
 
           <VolumeChart data={weeklyVolumeData} index={5} />
 
@@ -1348,7 +1278,7 @@ export default function ProgressScreen({ header }: { header?: React.ReactNode } 
 
           <MuscleBalance data={muscleBalanceData} index={7} />
 
-          <NativeRecoveryPanel index={9} />
+          <NativeRecoveryPanel index={9} hideWhenEmpty />
 
           <Animated.View
             entering={FadeInDown.delay(500).duration(400)}
@@ -1357,14 +1287,20 @@ export default function ProgressScreen({ header }: { header?: React.ReactNode } 
             <ThemedText style={styles.sectionTitle}>{t("history.title")}</ThemedText>
           </Animated.View>
 
-          <View style={styles.historyList}>
-            {history.slice(0, 10).map((session, index) => (
-              <WorkoutHistoryItem
-                key={session.id}
-                session={session}
-                index={index}
-              />
-            ))}
+          {/* Newest first, one list in one panel — the last session is the
+              one you want to look up. */}
+          <View style={[styles.historyList, panelFrame(theme)]}>
+            <PanelFill />
+            {[...history]
+              .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+              .slice(0, 10)
+              .map((session, index) => (
+                <WorkoutHistoryItem
+                  key={session.id}
+                  session={session}
+                  index={index}
+                />
+              ))}
           </View>
         </>
       )}
@@ -1385,6 +1321,25 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   emptyContent: {
     flex: 1,
     justifyContent: "center",
+  },
+  weekStrip: {
+    flexDirection: "row",
+    paddingVertical: Spacing.lg,
+    marginBottom: Spacing.lg,
+    overflow: "hidden",
+  },
+  weekStat: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+  },
+  weekStatValue: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontFamily: "IBMPlexMono_500Medium",
+  },
+  weekStatLabel: {
+    fontSize: 11,
   },
   statsRow: {
     flexDirection: "row",
@@ -1608,15 +1563,14 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     fontFamily: "Archivo_600SemiBold",
   },
   historyList: {
-    gap: Spacing.md,
+    overflow: "hidden",
+    paddingVertical: 2,
   },
   historyItem: {
     flexDirection: "row",
     alignItems: "center",
-    padding: Spacing.lg,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: c.hairlineStrong,
+    paddingVertical: 14,
+    marginHorizontal: Spacing.lg,
   },
   historyIcon: {
     width: 40,
@@ -1630,10 +1584,10 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     flex: 1,
   },
   historyTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
     fontFamily: "Archivo_600SemiBold",
-    marginBottom: Spacing.xs,
+    marginBottom: 2,
   },
   historyMeta: {
     flexDirection: "row",
@@ -1645,7 +1599,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     gap: 4,
   },
   historyMetaText: {
-    fontSize: 12,
+    fontSize: 13,
   },
   historyDate: {
     fontSize: 13,

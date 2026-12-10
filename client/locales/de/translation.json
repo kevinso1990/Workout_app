@@ -594,7 +594,8 @@
     "notesOptional": "Notizen (optional)",
     "notesPlaceholder": "Wie lief es?",
     "saving": "Speichern...",
-    "saveDone": "Speichern & Fertig"
+    "saveDone": "Speichern & Fertig",
+    "exercisesTitle": "Übungen"
   },
   "progress": {
     "title": "Fortschritt",

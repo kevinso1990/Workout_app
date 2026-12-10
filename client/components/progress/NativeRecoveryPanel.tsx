@@ -42,9 +42,12 @@ function isSyncStale(lastSuccessAt: string | null): boolean {
 
 type Props = {
   index?: number;
+  /** Render nothing until there is recovery data: an empty box under real
+   *  training history read as a bug. */
+  hideWhenEmpty?: boolean;
 };
 
-export function NativeRecoveryPanel({ index = 7 }: Props) {
+export function NativeRecoveryPanel({ index = 7, hideWhenEmpty = false }: Props) {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { t } = useTranslation();
@@ -86,6 +89,8 @@ export function NativeRecoveryPanel({ index = 7 }: Props) {
     if (level === "recovering") return t("recovery.recovering");
     return t("recovery.fatigued");
   };
+
+  if (hideWhenEmpty && !hasData) return null;
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 100).duration(400)}>

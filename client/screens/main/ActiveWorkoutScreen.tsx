@@ -64,12 +64,12 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
-import { BrandLogo } from "@/components/brand/BrandLogo";
 import { useLocalizeExerciseName } from "@/hooks/useLocalizeExerciseName";
 import { confirmAlert } from "@/lib/confirmAlert";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { ScreenGradient } from "@/components/surface/ScreenGradient";
+import { PanelFill, panelFrame } from "@/components/surface/Panel";
 import {
   defaultTargetFor,
   isTimedExercise,
@@ -479,6 +479,14 @@ function PRToast({
   );
 }
 
+type SummaryExerciseRow = {
+  name: string;
+  sets: number;
+  best: string;
+  last: string | null;
+  improved: boolean;
+};
+
 function WorkoutSummary({
   visible,
   duration,
@@ -489,8 +497,11 @@ function WorkoutSummary({
   workoutName,
   deviations,
   onAnswerDeviation,
+  exercises,
   onClose,
 }: {
+  /** What was done, exercise by exercise: best set and last time's. */
+  exercises: SummaryExerciseRow[];
   visible: boolean;
   duration: number;
   totalSets: number;
@@ -553,152 +564,145 @@ function WorkoutSummary({
   // a blank/black frame when navigation.reset() fires in the same render.
   // A plain View overlay has no native presentation layer — navigation.reset()
   // can fire immediately and safely destroy the entire screen.
+  //
+  // Layout: what you did, not a centred badge on an empty screen. Headline,
+  // one stats strip, new records, then every exercise with its best set
+  // against last time's.
   return (
     <Animated.View
       entering={FadeIn.duration(220)}
       style={[StyleSheet.absoluteFillObject, styles.summaryOverlay]}
     >
-      <ThemedView
-        style={[styles.summaryContainer, { paddingTop: insets.top + Spacing.xl }]}
-      >
-        <View
-          style={[styles.shareableCard, { backgroundColor: theme.backgroundRoot }]}
+      <ThemedView style={styles.summaryRoot}>
+        <ScreenGradient />
+        <ScrollView
+          contentContainerStyle={[
+            styles.summaryScroll,
+            { paddingTop: insets.top + Spacing.xl, paddingBottom: insets.bottom + 120 },
+          ]}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.shareCardHeader, { backgroundColor: theme.iron }]}>
-            {/* BrandLogo fills its parent's width by default, which shoved the
-                date off the card ("Sa…"). Here it shares the row. */}
-            <BrandLogo
-              height={28}
-              centered={false}
-              style={{ width: "auto", flexShrink: 1, marginRight: Spacing.md }}
-            />
-            <ThemedText style={styles.shareCardDate} numberOfLines={1}>
-              {today}
+          <ThemedText style={[styles.summaryEyebrow, { color: theme.textSecondary }]}>
+            {today}
+          </ThemedText>
+          <ThemedText style={styles.summaryHeadline}>{workoutName}</ThemedText>
+          <View style={styles.summaryDoneRow}>
+            <Feather name="check-circle" size={15} color={theme.chalk} />
+            <ThemedText style={[styles.summaryDoneText, { color: theme.textSecondary }]}>
+              {t("postWorkout.workoutComplete")}
             </ThemedText>
           </View>
 
-          <View
-            style={[
-              styles.shareCardContent,
-              { backgroundColor: theme.backgroundDefault },
-            ]}
-          >
-            <View style={styles.shareCardBadge}>
-              <Feather
-                name="check-circle"
-                size={32}
-                color={theme.primary}
-              />
-            </View>
-
-            <ThemedText style={styles.shareCardTitle}>{workoutName}</ThemedText>
-            <ThemedText
-              style={[styles.shareCardSubtitle, { color: theme.textSecondary }]}
-            >
-              {t("postWorkout.workoutComplete")}
-            </ThemedText>
-
-            <View style={styles.shareCardStats}>
-              <View style={styles.shareCardStat}>
-                <ThemedText style={styles.shareCardStatValue}>
-                  {formatClock(duration)}
-                </ThemedText>
-                <ThemedText
-                  style={[styles.shareCardStatLabel, { color: theme.textSecondary }]}
-                >
-                  {t("postWorkout.duration")}
-                </ThemedText>
-              </View>
+          <View style={[styles.summaryStrip, panelFrame(theme)]}>
+            <PanelFill />
+            {[
+              { value: formatClock(duration), label: t("postWorkout.duration") },
+              { value: String(completedSets), label: t("postWorkout.sets") },
+              { value: totalVolume.toLocaleString(i18n.language), label: t("postWorkout.kgVolume") },
+            ].map((item, i) => (
               <View
+                key={i}
                 style={[
-                  styles.shareCardStatDivider,
-                  { backgroundColor: theme.border },
+                  styles.summaryStat,
+                  i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.hairline },
                 ]}
-              />
-              <View style={styles.shareCardStat}>
-                <ThemedText style={styles.shareCardStatValue}>
-                  {completedSets}
+              >
+                <ThemedText style={styles.summaryStatNum} numberOfLines={1}>
+                  {item.value}
                 </ThemedText>
-                <ThemedText
-                  style={[styles.shareCardStatLabel, { color: theme.textSecondary }]}
-                >
-                  {t("postWorkout.sets")}
+                <ThemedText style={[styles.summaryStatCaption, { color: theme.textSecondary }]}>
+                  {item.label}
                 </ThemedText>
               </View>
-              <View
-                style={[
-                  styles.shareCardStatDivider,
-                  { backgroundColor: theme.border },
-                ]}
-              />
-              <View style={styles.shareCardStat}>
-                <ThemedText style={styles.shareCardStatValue}>
-                  {totalVolume.toLocaleString()}
-                </ThemedText>
-                <ThemedText
-                  style={[styles.shareCardStatLabel, { color: theme.textSecondary }]}
-                >
-                  {t("postWorkout.kgVolume")}
-                </ThemedText>
-              </View>
-            </View>
+            ))}
+          </View>
 
-            {prs.length > 0 ? (
-              <View style={styles.shareCardPRList}>
-                {prs.map((pr) => (
-                  <View key={pr.exerciseName} style={styles.shareCardPR}>
-                    <Feather name="award" size={14} color={theme.plateMedium} />
-                    <ThemedText style={styles.shareCardPRText}>
-                      {pr.exerciseName} — {formatKg(pr.weight)} kg × {pr.reps}
+          {prs.length > 0 ? (
+            <>
+              <ThemedText style={[styles.summarySection, { color: theme.textSecondary }]}>
+                {t("progress.recordsTitle")}
+              </ThemedText>
+              <View style={[styles.summaryList, panelFrame(theme)]}>
+                <PanelFill />
+                {prs.map((pr, i) => (
+                  <View
+                    key={pr.exerciseName}
+                    style={[styles.summaryRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hairline }]}
+                  >
+                    <Feather name="award" size={16} color={theme.plateMedium} />
+                    <ThemedText style={styles.summaryRowName} numberOfLines={1}>
+                      {pr.exerciseName}
+                    </ThemedText>
+                    <ThemedText style={styles.summaryRowBest}>
+                      {formatKg(pr.weight)} kg × {pr.reps}
                     </ThemedText>
                   </View>
                 ))}
               </View>
-            ) : null}
-          </View>
-        </View>
+            </>
+          ) : null}
 
-        <Animated.View
-          entering={FadeInUp.delay(400).duration(400)}
-          style={styles.shareActions}
-        >
+          {exercises.length > 0 ? (
+            <>
+              <ThemedText style={[styles.summarySection, { color: theme.textSecondary }]}>
+                {t("postWorkout.exercisesTitle")}
+              </ThemedText>
+              <View style={[styles.summaryList, panelFrame(theme)]} testID="summary-exercises">
+                <PanelFill />
+                {exercises.map((ex, i) => (
+                  <View
+                    key={i}
+                    style={[styles.summaryRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hairline }]}
+                  >
+                    <View style={styles.summaryRowText}>
+                      <ThemedText style={styles.summaryRowName} numberOfLines={1}>
+                        {ex.name}
+                      </ThemedText>
+                      <ThemedText style={[styles.summaryRowMeta, { color: theme.textSecondary }]} numberOfLines={1}>
+                        {t("progress.setsCount", { count: ex.sets })}
+                        {ex.last ? ` · ${t("activeWorkout.topSet.lastLabel")} ${ex.last}` : ""}
+                      </ThemedText>
+                    </View>
+                    <View style={styles.summaryRowRight}>
+                      {ex.improved ? <Feather name="trending-up" size={14} color={theme.chalk} /> : null}
+                      <ThemedText style={styles.summaryRowBest}>{ex.best}</ThemedText>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+
+          {deviations[0] ? (
+            <PlanHabitCard
+              key={deviations[0].key}
+              deviation={deviations[0]}
+              onAnswer={(accept) => onAnswerDeviation(deviations[0], accept)}
+            />
+          ) : null}
+        </ScrollView>
+
+        <View style={[styles.summaryBar, { paddingBottom: insets.bottom + Spacing.lg }]}>
           <Pressable
             onPress={handleShare}
-            style={styles.shareButton}
+            style={({ pressed }) => [styles.summaryShareBtn, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel={t("postWorkout.shareWorkout")}
+            testID="button-share-workout"
           >
-            <Feather name="share-2" size={20} color={theme.primary} />
-            <ThemedText
-              style={[
-                styles.shareButtonText,
-                { color: theme.primary },
-              ]}
-            >
-              {t("postWorkout.shareWorkout")}
+            <Feather name="share" size={20} color={theme.text} />
+          </Pressable>
+          <Pressable
+            onPress={onClose}
+            style={({ pressed }) => [styles.summaryDoneBtn, { backgroundColor: theme.chalk }, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            testID="button-summary-done"
+          >
+            <ThemedText style={[styles.summaryDoneBtnText, { color: theme.onChalk }]}>
+              {t("postWorkout.done")}
             </ThemedText>
           </Pressable>
-        </Animated.View>
-
-        {deviations[0] ? (
-          <PlanHabitCard
-            key={deviations[0].key}
-            deviation={deviations[0]}
-            onAnswer={(accept) => onAnswerDeviation(deviations[0], accept)}
-          />
-        ) : null}
-
-        <Animated.View
-          entering={FadeInUp.delay(500).duration(400)}
-          style={[
-            styles.summaryBottom,
-            { paddingBottom: insets.bottom + Spacing.lg },
-          ]}
-        >
-          <Pressable onPress={onClose}>
-            <View style={[styles.summaryButton, { backgroundColor: theme.primary }]}>
-              <ThemedText style={styles.summaryButtonText}>{t("postWorkout.done")}</ThemedText>
-            </View>
-          </Pressable>
-        </Animated.View>
+        </View>
       </ThemedView>
     </Animated.View>
   );
@@ -1094,17 +1098,34 @@ export default function ActiveWorkoutScreen() {
   const buildDraftRef = useRef(buildActiveWorkoutDraft);
   buildDraftRef.current = buildActiveWorkoutDraft;
 
+  // Stable, and reads the latest state through the ref. It used to depend on
+  // the draft builder, which changes with the rest countdown every second —
+  // so during a pause the 4 s debounce restarted every tick and never fired.
+  // iOS killing the app mid-pause lost every set logged since the last save.
   const scheduleActiveWorkoutAutosave = useCallback(() => {
     if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
     pendingDraftSaveRef.current = true;
     draftSaveTimerRef.current = setTimeout(() => {
       pendingDraftSaveRef.current = false;
-      const draft = buildActiveWorkoutDraft();
+      const draft = buildDraftRef.current();
       if (draft) {
         void saveActiveWorkoutDraft(draft).catch(() => {});
       }
     }, ACTIVE_WORKOUT_AUTOSAVE_MS);
-  }, [buildActiveWorkoutDraft]);
+  }, []);
+
+  // Going to the background is the last reliable moment before iOS may kill
+  // the app: write the draft now instead of waiting for the debounce.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next: AppStateStatus) => {
+      if (next === "active" || showSummaryRef.current) return;
+      if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+      pendingDraftSaveRef.current = false;
+      const draft = buildDraftRef.current();
+      if (draft) void saveActiveWorkoutDraft(draft).catch(() => {});
+    });
+    return () => sub.remove();
+  }, []);
 
   // Leaving the screen (minimise) cancels the debounced save above, so a set
   // logged in the last few seconds before leaving was lost. Flush it instead —
@@ -1134,7 +1155,8 @@ export default function ActiveWorkoutScreen() {
     currentSetIndex,
     workoutStartedAt,
     showRestTimer,
-    restTimeLeft,
+    // Not restTimeLeft: it ticks every second and kept resetting the
+    // debounce. The draft stores the rest timer's end time instead.
     prsThisSession,
     coachStateByExercise,
     restTimerEnabled,
@@ -2358,6 +2380,35 @@ export default function ActiveWorkoutScreen() {
       />
       <WorkoutSummary
         visible={showSummary}
+        exercises={
+          showSummary
+            ? day.exercises.flatMap((exercise, exIdx): SummaryExerciseRow[] => {
+                const ep = progress[exIdx];
+                const done = ep?.sets.filter((s) => s.completed && s.setType !== "warmup") ?? [];
+                if (!ep || done.length === 0) return [];
+                const isHold = isTimedExercise(exercise.name, exercise.reps, measureOverrides);
+                const repsOnly = isHold || isBodyweightExercise(exercise);
+                const fmt = (s: SetData) =>
+                  isHold
+                    ? `${s.reps} s`
+                    : repsOnly
+                      ? t("activeWorkout.topSet.reps", { count: parseInt(s.reps) || 0 })
+                      : `${formatKg(s.weight)} kg × ${s.reps}`;
+                const best = topSet(done, repsOnly);
+                const lastEx = lastWeekProgress.find((l) => l.exerciseId === ep.exerciseId);
+                const lastBest = lastEx ? topSet(lastEx.sets, repsOnly) : null;
+                return [
+                  {
+                    name: localizeName(exercise.name),
+                    sets: done.length,
+                    best: best ? fmt(best) : "—",
+                    last: lastBest ? fmt(lastBest) : null,
+                    improved: !!(best && lastBest && beatsTopSet(best, lastBest, repsOnly)),
+                  },
+                ];
+              })
+            : []
+        }
         duration={elapsedTime}
         totalSets={totalSets}
         completedSets={completedSets}
@@ -4126,6 +4177,124 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     justifyContent: "center",
   },
 
+  summaryRoot: {
+    flex: 1,
+  },
+  summaryScroll: {
+    paddingHorizontal: Spacing.lg,
+  },
+  summaryEyebrow: {
+    fontSize: 13,
+    fontWeight: "600",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  summaryHeadline: {
+    fontSize: 30,
+    lineHeight: 36,
+    fontFamily: "Oswald_700Bold",
+    marginTop: 6,
+  },
+  summaryDoneRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+    marginBottom: Spacing.xl,
+  },
+  summaryDoneText: {
+    fontSize: 15,
+  },
+  summaryStrip: {
+    flexDirection: "row",
+    paddingVertical: Spacing.lg,
+    overflow: "hidden",
+  },
+  summaryStat: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+  },
+  summaryStatNum: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: "IBMPlexMono_500Medium",
+  },
+  summaryStatCaption: {
+    fontSize: 12,
+  },
+  summarySection: {
+    fontSize: 13,
+    fontWeight: "600",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.sm,
+  },
+  summaryList: {
+    overflow: "hidden",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    paddingVertical: 14,
+    marginHorizontal: Spacing.lg,
+  },
+  summaryRowText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  summaryRowName: {
+    flexShrink: 1,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  summaryRowMeta: {
+    fontSize: 13,
+  },
+  summaryRowRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  summaryRowBest: {
+    marginLeft: "auto",
+    fontSize: 16,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+  },
+  summaryBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: "row",
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+  },
+  summaryShareBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: c.controlOutline,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryDoneBtn: {
+    flex: 1,
+    height: 56,
+    borderRadius: BorderRadius.lg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryDoneBtnText: {
+    fontSize: 17,
+    fontWeight: "700",
+  },
   summaryOverlay: {
     // Sits above all workout content; zIndex keeps it above sibling views.
     // No elevation needed because it's within the same RN view hierarchy.
