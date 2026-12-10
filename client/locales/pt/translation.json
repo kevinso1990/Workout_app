@@ -254,7 +254,8 @@
     "splitDescFullBody": "{{days}} dias/semana trabalhando todos os músculos em cada sessão.",
     "splitDescUpperLower": "Alternando superior e inferior. Cada grupo muscular treinado 2x por semana.",
     "splitDescUpperLowerFull": "Split de 5 dias combinando superior/inferior e corpo inteiro para volume equilibrado.",
-    "splitDescPPL": "O split clássico de 6 dias: Push, Pull, Pernas — cada um duas vezes por semana."
+    "splitDescPPL": "O split clássico de 6 dias: Push, Pull, Pernas — cada um duas vezes por semana.",
+    "splitMinDays": "A partir de {{count}} dias de treino por semana"
   },
   "splits": {
     "fullBody": "Corpo inteiro",

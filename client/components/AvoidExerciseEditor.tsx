@@ -43,11 +43,18 @@ export function AvoidExerciseEditor({ value, onChange }: Props) {
 
   return (
     <View>
-      <View style={[styles.inputRow, { borderColor: theme.hairline, backgroundColor: theme.well }]}>
+      <View
+        style={[
+          styles.inputRow,
+          { borderColor: theme.hairline, backgroundColor: theme.well },
+        ]}
+      >
         <TextInput
           value={draft}
           onChangeText={setDraft}
-          placeholder={t("onboarding.avoidExercises.placeholder", { defaultValue: "z. B. Good Mornings" })}
+          placeholder={t("onboarding.avoidExercises.placeholder", {
+            defaultValue: "z. B. Good Mornings",
+          })}
           placeholderTextColor={theme.textSecondary}
           style={[styles.input, { color: theme.text }]}
           returnKeyType="done"
@@ -59,12 +66,20 @@ export function AvoidExerciseEditor({ value, onChange }: Props) {
           onPress={addDraft}
           disabled={!draft.trim()}
           hitSlop={6}
-          style={[styles.addBtn, { backgroundColor: theme.primary, opacity: draft.trim() ? 1 : 0.35 }]}
+          style={[
+            styles.addBtn,
+            // Empty draft: a quiet disc, not faded chalk.
+            { backgroundColor: draft.trim() ? theme.primary : theme.chipIdle },
+          ]}
           testID="button-add-avoid-exercise"
           accessibilityRole="button"
           accessibilityLabel={t("common.add", { defaultValue: "Hinzufügen" })}
         >
-          <Feather name="plus" size={18} color={theme.onChalk} />
+          <Feather
+            name="plus"
+            size={18}
+            color={draft.trim() ? theme.onChalk : theme.textSecondary}
+          />
         </Pressable>
       </View>
 
@@ -74,12 +89,24 @@ export function AvoidExerciseEditor({ value, onChange }: Props) {
             <Pressable
               key={name}
               onPress={() => remove(name)}
-              style={[styles.chip, { backgroundColor: theme.ironElevated2, borderColor: theme.controlOutline }]}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: theme.ironElevated2,
+                  borderColor: theme.controlOutline,
+                },
+              ]}
               testID={`chip-avoid-${name}`}
               accessibilityRole="button"
-              accessibilityLabel={t("onboarding.avoidExercises.removeA11y", { name, defaultValue: `${name} entfernen` })}
+              accessibilityLabel={t("onboarding.avoidExercises.removeA11y", {
+                name,
+                defaultValue: `${name} entfernen`,
+              })}
             >
-              <ThemedText style={[styles.chipText, { color: theme.text }]} numberOfLines={1}>
+              <ThemedText
+                style={[styles.chipText, { color: theme.text }]}
+                numberOfLines={1}
+              >
                 {name}
               </ThemedText>
               <Feather name="x" size={14} color={theme.textSecondary} />
@@ -91,41 +118,42 @@ export function AvoidExerciseEditor({ value, onChange }: Props) {
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    // Same well as the exercise search: a 1.5 pt outline read as an error state.
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: BorderRadius.full,
-    paddingLeft: Spacing.lg,
-    paddingRight: Spacing.xs,
-    paddingVertical: Spacing.xs,
-    gap: Spacing.sm,
-  },
-  input: { flex: 1, fontSize: 15, paddingVertical: Spacing.sm },
-  addBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    maxWidth: "100%",
-  },
-  chipText: { fontSize: 14, fontWeight: "600", flexShrink: 1 },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    inputRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      // Same well as the exercise search: a 1.5 pt outline read as an error state.
+      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: BorderRadius.full,
+      paddingLeft: Spacing.lg,
+      paddingRight: Spacing.xs,
+      paddingVertical: Spacing.xs,
+      gap: Spacing.sm,
+    },
+    input: { flex: 1, fontSize: 15, paddingVertical: Spacing.sm },
+    addBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    chipWrap: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: Spacing.sm,
+      marginTop: Spacing.md,
+    },
+    chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 8,
+      paddingHorizontal: Spacing.md,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      maxWidth: "100%",
+    },
+    chipText: { fontSize: 14, fontWeight: "600", flexShrink: 1 },
+  });

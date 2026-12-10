@@ -859,11 +859,11 @@
     "splitOptions": {
       "push-pull-legs": {
         "name": "Push / Pull / Legs",
-        "description": "Klassischer 3-Tage-Split nach Bewegungsmustern"
+        "description": "Drücken, Ziehen und Beine im Wechsel"
       },
       "upper-lower": {
         "name": "Ober- / Unterkörper",
-        "description": "Effizienter 2-Tage-Split für ausgewogene Entwicklung"
+        "description": "Oberkörper und Unterkörper im Wechsel"
       },
       "full-body": {
         "name": "Ganzkörper",
@@ -970,7 +970,8 @@
     },
     "welcomeImport": "Plan importieren",
     "welcomeImportHint": "Foto, PDF oder Excel · in etwa einer Minute",
-    "welcomeNoPlan": "Ich habe noch keinen Plan"
+    "welcomeNoPlan": "Ich habe noch keinen Plan",
+    "splitMinDays": "Ab {{count}} Trainingstagen pro Woche"
   },
   "exercisesScreen": {
     "searchPlaceholder": "Über 800 Übungen durchsuchen...",
@@ -1290,7 +1291,8 @@
     "unsavedTitle": "Änderungen speichern?",
     "unsavedMessage": "Du hast Änderungen an diesem Plan, die noch nicht gespeichert sind.",
     "unsavedSave": "Speichern",
-    "unsavedDiscard": "Verwerfen"
+    "unsavedDiscard": "Verwerfen",
+    "title": "Plan bearbeiten"
   },
   "mobility": {
     "reminderTitle": "Mobility-Session",
@@ -1323,7 +1325,8 @@
     "clear": "Neuer Chat",
     "clearTitle": "Neuen Chat starten?",
     "clearMessage": "Der bisherige Verlauf wird gelöscht.",
-    "open": "Coach-Chat öffnen"
+    "open": "Coach-Chat öffnen",
+    "title": "Coach"
   },
   "records": {
     "title": "Bestleistungen",

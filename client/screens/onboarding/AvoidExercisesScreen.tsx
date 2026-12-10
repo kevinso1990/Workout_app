@@ -8,6 +8,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/ThemedText";
+import { OnboardingFooter } from "@/components/onboarding/OnboardingFooter";
 import { ThemedView } from "@/components/ThemedView";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
@@ -19,7 +20,10 @@ import { ProgressBar } from "@/components/onboarding/ProgressBar";
 import { OnboardingHeading } from "@/components/onboarding/OnboardingHeading";
 import { AvoidExerciseEditor } from "@/components/AvoidExerciseEditor";
 
-type NavigationProp = NativeStackNavigationProp<OnboardingStackParamList, "AvoidExercises">;
+type NavigationProp = NativeStackNavigationProp<
+  OnboardingStackParamList,
+  "AvoidExercises"
+>;
 
 /**
  * Exercises to exclude from every generated plan — a physio's "do not do"
@@ -53,10 +57,19 @@ export default function AvoidExercisesScreen() {
     <ThemedView
       style={[
         styles.container,
-        { flex: 1, backgroundColor: theme.backgroundRoot, ...screenHeaderSafeAreaStyle(insets.top) },
+        {
+          flex: 1,
+          backgroundColor: theme.backgroundRoot,
+          ...screenHeaderSafeAreaStyle(insets.top),
+        },
       ]}
     >
-      <ProgressBar showBrand step={4} total={6} style={{ marginBottom: Spacing.lg }} />
+      <ProgressBar
+        showBrand
+        step={4}
+        total={6}
+        style={{ marginBottom: Spacing.lg }}
+      />
       <Animated.View entering={FadeInDown.duration(400)}>
         <OnboardingHeading
           title={t("onboarding.avoidExercises.title", {
@@ -70,58 +83,60 @@ export default function AvoidExercisesScreen() {
       </Animated.View>
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
-        <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.editorWrap}>
-          <AvoidExerciseEditor value={state.avoidExercises} onChange={setAvoidExercises} />
+        <Animated.View
+          entering={FadeInDown.delay(100).duration(400)}
+          style={styles.editorWrap}
+        >
+          <AvoidExerciseEditor
+            value={state.avoidExercises}
+            onChange={setAvoidExercises}
+          />
         </Animated.View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.lg }]}>
-        <Pressable onPress={skip} testID="button-avoid-skip" style={styles.skipButton}>
+      <View
+        style={[styles.footer, { paddingBottom: insets.bottom + Spacing.lg }]}
+      >
+        <Pressable
+          onPress={skip}
+          testID="button-avoid-skip"
+          style={styles.skipButton}
+        >
           <ThemedText style={[styles.skipText, { color: theme.textSecondary }]}>
-            {t("onboarding.avoidExercises.skip", { defaultValue: "Keine Einschränkungen" })}
+            {t("onboarding.avoidExercises.skip", {
+              defaultValue: "Keine Einschränkungen",
+            })}
           </ThemedText>
         </Pressable>
-        <View style={styles.footerRow}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            testID="button-back"
-            style={[styles.backButton, { borderColor: theme.border }]}
-          >
-            <ThemedText style={styles.backText}>{t("onboarding.back")}</ThemedText>
-          </Pressable>
-          <Pressable onPress={goNext} testID="button-continue" style={styles.continueWrapper}>
-            <View style={[styles.continueButton, { backgroundColor: theme.primary }]}>
-              <ThemedText style={styles.continueText}>{t("onboarding.next")}</ThemedText>
-            </View>
-          </Pressable>
-        </View>
+        <OnboardingFooter onBack={() => navigation.goBack()} onNext={goNext} />
       </View>
     </ThemedView>
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  container: { paddingHorizontal: Spacing.xl },
-  scroll: { flex: 1 },
-  editorWrap: { marginTop: Spacing.lg },
-  footer: { gap: Spacing.md },
-  skipButton: { alignItems: "center", paddingVertical: Spacing.sm },
-  skipText: { fontSize: 15, fontWeight: "600" },
-  footerRow: { flexDirection: "row", gap: Spacing.md },
-  backButton: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.xl,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    justifyContent: "center",
-    backgroundColor: c.ironElevated2,
-  },
-  backText: { fontSize: 16, fontWeight: "600" },
-  continueWrapper: { flex: 1 },
-  continueButton: {
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-    alignItems: "center",
-  },
-  continueText: { fontSize: 16, fontWeight: "700", color: c.onChalk },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: { paddingHorizontal: Spacing.lg },
+    scroll: { flex: 1 },
+    editorWrap: { marginTop: Spacing.lg },
+    footer: { gap: Spacing.md },
+    skipButton: { alignItems: "center", paddingVertical: Spacing.sm },
+    skipText: { fontSize: 15, fontWeight: "600" },
+    footerRow: { flexDirection: "row", gap: Spacing.md },
+    backButton: {
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.xl,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      justifyContent: "center",
+      backgroundColor: c.ironElevated2,
+    },
+    backText: { fontSize: 16, fontWeight: "600" },
+    continueWrapper: { flex: 1 },
+    continueButton: {
+      paddingVertical: Spacing.md,
+      borderRadius: BorderRadius.md,
+      alignItems: "center",
+    },
+    continueText: { fontSize: 16, fontWeight: "700", color: c.onChalk },
+  });

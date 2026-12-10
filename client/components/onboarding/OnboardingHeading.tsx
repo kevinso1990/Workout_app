@@ -24,7 +24,9 @@ export function OnboardingHeading({
   const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <View style={[styles.wrap, centered && styles.wrapCentered, style]}>
-      <Text style={[styles.title, centered && styles.titleCentered]}>{title}</Text>
+      <Text style={[styles.title, centered && styles.titleCentered]}>
+        {title}
+      </Text>
       {subtitle ? (
         <Text
           style={[
@@ -40,32 +42,33 @@ export function OnboardingHeading({
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  wrap: {
-    marginBottom: Spacing.xl,
-  },
-  wrapCentered: {
-    alignItems: "center",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: c.chalk,
-    letterSpacing: -0.5,
-    lineHeight: 30,
-    paddingTop: 16,
-    marginBottom: Spacing.sm,
-  },
-  titleCentered: {
-    textAlign: "center",
-    paddingTop: 0,
-  },
-  subtitle: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "400",
-  },
-  subtitleCentered: {
-    textAlign: "center",
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    wrap: {
+      marginBottom: Spacing.xl,
+    },
+    wrapCentered: {
+      alignItems: "center",
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: "700",
+      color: c.chalk,
+      letterSpacing: -0.5,
+      lineHeight: 30,
+      paddingTop: 16,
+      marginBottom: Spacing.sm,
+    },
+    titleCentered: {
+      textAlign: "center",
+      paddingTop: 0,
+    },
+    subtitle: {
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: "400",
+    },
+    subtitleCentered: {
+      textAlign: "center",
+    },
+  });

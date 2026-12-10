@@ -102,7 +102,9 @@ export default function WelcomeScreen() {
               </ThemedText>
             </View>
           </AnimatedPressable>
-          <ThemedText style={[styles.importHint, { color: theme.textSecondary }]}>
+          <ThemedText
+            style={[styles.importHint, { color: theme.textSecondary }]}
+          >
             {t("onboarding.welcomeImportHint")}
           </ThemedText>
           <Pressable
@@ -114,7 +116,9 @@ export default function WelcomeScreen() {
             ]}
             testID="button-get-started"
           >
-            <ThemedText style={[styles.secondaryButtonText, { color: theme.text }]}>
+            <ThemedText
+              style={[styles.secondaryButtonText, { color: theme.text }]}
+            >
               {t("onboarding.welcomeNoPlan")}
             </ThemedText>
           </Pressable>
@@ -124,66 +128,67 @@ export default function WelcomeScreen() {
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: Spacing["2xl"],
-    justifyContent: "center",
-  },
-  logoWrap: {
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-  },
-  textContainer: {
-    alignItems: "center",
-    paddingVertical: Spacing["2xl"],
-    gap: Spacing.md,
-  },
-  title: {
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: "700",
-    fontFamily: "Oswald_700Bold",
-    textAlign: "center",
-    marginBottom: Spacing.sm,
-  },
-  subtitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: "center",
-    paddingHorizontal: Spacing.lg,
-  },
-  buttonContainer: {
-    paddingBottom: Spacing.xl,
-  },
-  button: {
-    height: Spacing.buttonHeight,
-    borderRadius: BorderRadius.full,
-    flexDirection: "row",
-    gap: Spacing.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  importHint: {
-    fontSize: 13,
-    textAlign: "center",
-    marginTop: Spacing.sm,
-  },
-  secondaryButton: {
-    marginTop: Spacing.xl,
-  },
-  secondaryButtonText: {
-    fontSize: 17,
-    fontWeight: "600",
-    fontFamily: "Oswald_600SemiBold",
-  },
-  buttonText: {
-    color: c.onChalk,
-    fontSize: 17,
-    fontWeight: "600",
-    fontFamily: "Oswald_600SemiBold",
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    content: {
+      flex: 1,
+      paddingHorizontal: Spacing["2xl"],
+      justifyContent: "center",
+    },
+    logoWrap: {
+      alignItems: "center",
+      marginBottom: Spacing.lg,
+    },
+    textContainer: {
+      alignItems: "center",
+      paddingVertical: Spacing["2xl"],
+      gap: Spacing.md,
+    },
+    title: {
+      fontSize: 32,
+      lineHeight: 40,
+      fontWeight: "700",
+      fontFamily: "Oswald_700Bold",
+      textAlign: "center",
+      marginBottom: Spacing.sm,
+    },
+    subtitle: {
+      fontSize: 16,
+      lineHeight: 24,
+      textAlign: "center",
+      paddingHorizontal: Spacing.lg,
+    },
+    buttonContainer: {
+      paddingBottom: Spacing.xl,
+    },
+    button: {
+      height: Spacing.buttonHeight,
+      borderRadius: BorderRadius.full,
+      flexDirection: "row",
+      gap: Spacing.sm,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    importHint: {
+      fontSize: 13,
+      textAlign: "center",
+      marginTop: Spacing.sm,
+    },
+    secondaryButton: {
+      marginTop: Spacing.xl,
+    },
+    secondaryButtonText: {
+      fontSize: 17,
+      fontWeight: "600",
+      fontFamily: "Oswald_600SemiBold",
+    },
+    buttonText: {
+      color: c.onChalk,
+      fontSize: 17,
+      fontWeight: "600",
+      fontFamily: "Oswald_600SemiBold",
+    },
+  });

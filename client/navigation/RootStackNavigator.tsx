@@ -16,6 +16,8 @@ import LogCardioScreen from "@/screens/LogCardioScreen";
 import CoachChatScreen from "@/screens/CoachChatScreen";
 import DisclaimerScreen from "@/screens/DisclaimerScreen";
 import { HeaderTitle } from "@/components/HeaderTitle";
+import { ModalCloseButton } from "@/components/ModalCloseButton";
+import { useTranslation } from "react-i18next";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { HEVY } from "@/constants/hevyLayout";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
@@ -71,6 +73,7 @@ export default function RootStackNavigator({
 }: RootStackNavigatorProps) {
   const screenOptions = useScreenOptions();
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
   const [initialRoute, setInitialRoute] = useState<BootstrapTarget>("Disclaimer");
 
@@ -162,7 +165,11 @@ export default function RootStackNavigator({
         name="CreatePlan"
         component={CreatePlanScreen}
         options={{
-          headerTitle: () => <HeaderTitle brand />,
+          // A modal says what it is and how to leave it; the wordmark
+          // said neither.
+          headerTitle: () => <HeaderTitle title={t("createPlan.title")} />,
+          headerLeft: () => null,
+          headerRight: () => <ModalCloseButton />,
           presentation: "modal",
         }}
       />
@@ -170,7 +177,7 @@ export default function RootStackNavigator({
         name="CoachChat"
         component={CoachChatScreen}
         options={{
-          headerTitle: "Coach",
+          headerTitle: () => <HeaderTitle title={t("coachChat.title")} />,
           headerBackTitle: "",
         }}
       />
@@ -178,7 +185,7 @@ export default function RootStackNavigator({
         name="EditPlan"
         component={EditPlanScreen}
         options={{
-          headerTitle: () => <HeaderTitle brand />,
+          headerTitle: () => <HeaderTitle title={t("editPlan.title")} />,
           headerBackTitle: "",
         }}
       />
@@ -207,7 +214,11 @@ export default function RootStackNavigator({
         name="ImportWorkout"
         component={ImportWorkoutScreen}
         options={{
-          headerTitle: () => <HeaderTitle brand />,
+          // A modal says what it is and how to leave it; the wordmark
+          // said neither.
+          headerTitle: () => <HeaderTitle title={t("plans.importBanner.title", { defaultValue: "Plan importieren" })} />,
+          headerLeft: () => null,
+          headerRight: () => <ModalCloseButton />,
           presentation: "modal",
         }}
       />
@@ -215,7 +226,11 @@ export default function RootStackNavigator({
         name="GoalPlan"
         component={GoalPlanScreen}
         options={{
-          headerTitle: () => <HeaderTitle brand />,
+          // A modal says what it is and how to leave it; the wordmark
+          // said neither.
+          headerTitle: () => <HeaderTitle title={t("addWorkout.goalPlan")} />,
+          headerLeft: () => null,
+          headerRight: () => <ModalCloseButton />,
           presentation: "modal",
         }}
       />
@@ -232,7 +247,11 @@ export default function RootStackNavigator({
         name="LogCardio"
         component={LogCardioScreen}
         options={{
-          headerTitle: () => <HeaderTitle brand />,
+          // A modal says what it is and how to leave it; the wordmark
+          // said neither.
+          headerTitle: () => <HeaderTitle title={t("addWorkout.logCardio")} />,
+          headerLeft: () => null,
+          headerRight: () => <ModalCloseButton />,
           presentation: "modal",
         }}
       />

@@ -254,7 +254,8 @@
     "splitDescFullBody": "{{days}} jours/semaine travaillant tous les muscles à chaque séance.",
     "splitDescUpperLower": "Alternance haut du corps et bas du corps. Chaque groupe musculaire est travaillé 2x par semaine.",
     "splitDescUpperLowerFull": "Split 5 jours combinant haut/bas et full body pour un volume équilibré.",
-    "splitDescPPL": "Le split classique 6 jours : Push, Pull, Legs — chacun deux fois par semaine."
+    "splitDescPPL": "Le split classique 6 jours : Push, Pull, Legs — chacun deux fois par semaine.",
+    "splitMinDays": "À partir de {{count}} jours d'entraînement par semaine"
   },
   "splits": {
     "fullBody": "Full Body",

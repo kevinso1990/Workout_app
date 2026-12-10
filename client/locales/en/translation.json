@@ -966,11 +966,11 @@
     "splitOptions": {
       "push-pull-legs": {
         "name": "Push / Pull / Legs",
-        "description": "Classic 3-day split focusing on movement patterns"
+        "description": "Push, pull and legs in rotation"
       },
       "upper-lower": {
         "name": "Upper / Lower",
-        "description": "Efficient 2-day split for balanced development"
+        "description": "Upper and lower body in rotation"
       },
       "full-body": {
         "name": "Full Body",
@@ -1077,7 +1077,8 @@
     },
     "welcomeImport": "Import my plan",
     "welcomeImportHint": "Photo, PDF or Excel · about a minute",
-    "welcomeNoPlan": "I don't have a plan yet"
+    "welcomeNoPlan": "I don't have a plan yet",
+    "splitMinDays": "From {{count}} training days a week"
   },
   "splits": {
     "fullBody": "Full Body",
@@ -1290,7 +1291,8 @@
     "unsavedTitle": "Save changes?",
     "unsavedMessage": "You have changes to this plan that haven't been saved yet.",
     "unsavedSave": "Save",
-    "unsavedDiscard": "Discard"
+    "unsavedDiscard": "Discard",
+    "title": "Edit plan"
   },
   "mobility": {
     "reminderTitle": "Mobility session",
@@ -1323,7 +1325,8 @@
     "clear": "New chat",
     "clearTitle": "Start a new chat?",
     "clearMessage": "The current conversation will be deleted.",
-    "open": "Open coach chat"
+    "open": "Open coach chat",
+    "title": "Coach"
   },
   "records": {
     "title": "Personal bests",

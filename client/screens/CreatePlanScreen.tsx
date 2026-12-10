@@ -1,4 +1,4 @@
-import React, { useState, useMemo} from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
+import { PanelFill, panelFrame } from "@/components/surface/Panel";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
 import type { Palette } from "@/constants/palettes";
 import { paddingTopUnderHeader } from "@/lib/paddingTopUnderHeader";
@@ -84,7 +85,10 @@ function DayPill({
         </View>
       ) : (
         <View
-          style={[styles.dayPill, { backgroundColor: theme.backgroundSecondary }]}
+          style={[
+            styles.dayPill,
+            { backgroundColor: theme.backgroundSecondary },
+          ]}
         >
           <ThemedText style={[styles.dayPillText, { color: theme.text }]}>
             {day}
@@ -217,7 +221,11 @@ export default function CreatePlanScreen() {
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: paddingTopUnderHeader(headerHeight, insets.top, Spacing.xl),
+            paddingTop: paddingTopUnderHeader(
+              headerHeight,
+              insets.top,
+              Spacing.xl,
+            ),
             paddingBottom: insets.bottom + Spacing.xl,
           },
         ]}
@@ -226,7 +234,7 @@ export default function CreatePlanScreen() {
           entering={FadeInDown.delay(100).duration(400)}
           style={styles.section}
         >
-          <ThemedText style={styles.label}>{t("createPlan.title")}</ThemedText>
+          {/* The bar carries the title now; the body only explains. */}
           <ThemedText style={[styles.hint, { color: theme.textSecondary }]}>
             {t("createPlan.subtitle")}
           </ThemedText>
@@ -235,44 +243,62 @@ export default function CreatePlanScreen() {
         <Animated.View entering={FadeInDown.delay(200).duration(400)}>
           <Pressable
             onPress={() => handleSelectMode("generate")}
-            style={[
-              styles.modeCard,
-              { backgroundColor: theme.backgroundDefault },
-            ]}
+            style={[styles.modeCard, panelFrame(theme)]}
             testID="button-mode-generate"
           >
-            <Feather name="zap" size={22} color={theme.primary} style={styles.modeCardIcon} />
+            <PanelFill />
+            <Feather
+              name="zap"
+              size={20}
+              color={theme.text}
+              style={styles.modeCardIcon}
+            />
             <View style={styles.modeCardTextContainer}>
               <ThemedText style={styles.modeCardTitle}>
                 {t("createPlan.generateTitle")}
               </ThemedText>
-              <ThemedText style={[styles.modeCardDesc, { color: theme.textSecondary }]}>
+              <ThemedText
+                style={[styles.modeCardDesc, { color: theme.textSecondary }]}
+              >
                 {t("createPlan.generateDesc")}
               </ThemedText>
             </View>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+            <Feather
+              name="chevron-right"
+              size={20}
+              color={theme.textSecondary}
+            />
           </Pressable>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(300).duration(400)}>
           <Pressable
             onPress={() => handleSelectMode("manual")}
-            style={[
-              styles.modeCard,
-              { backgroundColor: theme.backgroundDefault },
-            ]}
+            style={[styles.modeCard, panelFrame(theme)]}
             testID="button-mode-manual"
           >
-            <Feather name="edit-3" size={22} color={theme.primary} style={styles.modeCardIcon} />
+            <PanelFill />
+            <Feather
+              name="edit-3"
+              size={20}
+              color={theme.text}
+              style={styles.modeCardIcon}
+            />
             <View style={styles.modeCardTextContainer}>
               <ThemedText style={styles.modeCardTitle}>
                 {t("createPlan.manualTitle")}
               </ThemedText>
-              <ThemedText style={[styles.modeCardDesc, { color: theme.textSecondary }]}>
+              <ThemedText
+                style={[styles.modeCardDesc, { color: theme.textSecondary }]}
+              >
                 {t("createPlan.manualDesc")}
               </ThemedText>
             </View>
-            <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+            <Feather
+              name="chevron-right"
+              size={20}
+              color={theme.textSecondary}
+            />
           </Pressable>
         </Animated.View>
       </ScrollView>
@@ -286,7 +312,11 @@ export default function CreatePlanScreen() {
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: paddingTopUnderHeader(headerHeight, insets.top, Spacing.xl),
+          paddingTop: paddingTopUnderHeader(
+            headerHeight,
+            insets.top,
+            Spacing.xl,
+          ),
           paddingBottom: insets.bottom + Spacing.xl,
         },
       ]}
@@ -302,7 +332,9 @@ export default function CreatePlanScreen() {
           testID="button-back-to-mode-select"
         >
           <Feather name="chevron-left" size={18} color={theme.textSecondary} />
-          <ThemedText style={[styles.backButtonText, { color: theme.textSecondary }]}>
+          <ThemedText
+            style={[styles.backButtonText, { color: theme.textSecondary }]}
+          >
             {t("createPlan.back")}
           </ThemedText>
         </Pressable>
@@ -341,9 +373,7 @@ export default function CreatePlanScreen() {
         <ThemedText style={styles.label}>
           {t("createPlan.labelFrequency")}
         </ThemedText>
-        <ThemedText
-          style={[styles.hint, { color: theme.textSecondary }]}
-        >
+        <ThemedText style={[styles.hint, { color: theme.textSecondary }]}>
           {t("createPlan.frequencyHint")}
         </ThemedText>
         <View style={styles.pillsContainer}>
@@ -363,7 +393,9 @@ export default function CreatePlanScreen() {
           entering={FadeInDown.delay(300).duration(400)}
           style={styles.previewSection}
         >
-          <ThemedText style={styles.label}>{t("createPlan.recommendedSplit")}</ThemedText>
+          <ThemedText style={styles.label}>
+            {t("createPlan.recommendedSplit")}
+          </ThemedText>
           <View
             style={[
               styles.previewCard,
@@ -439,121 +471,122 @@ export default function CreatePlanScreen() {
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: Spacing.lg,
-  },
-  section: {
-    marginBottom: Spacing["2xl"],
-  },
-  modeCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.lg,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
-  },
-  modeCardIcon: {
-    marginRight: Spacing.md,
-  },
-  modeCardTextContainer: {
-    flex: 1,
-  },
-  modeCardTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    fontFamily: "Archivo_600SemiBold",
-    marginBottom: 2,
-  },
-  modeCardDesc: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  backRow: {
-    marginBottom: Spacing.md,
-  },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-  },
-  backButtonText: {
-    fontSize: 14,
-    marginLeft: 2,
-  },
-  label: {
-    fontSize: 17,
-    fontWeight: "600",
-    fontFamily: "Archivo_600SemiBold",
-    marginBottom: Spacing.sm,
-  },
-  hint: {
-    fontSize: 14,
-    marginBottom: Spacing.lg,
-  },
-  input: {
-    height: Spacing.inputHeight,
-    borderRadius: BorderRadius.sm,
-    paddingHorizontal: Spacing.lg,
-    fontSize: 16,
-    borderWidth: 1,
-  },
-  pillsContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.md,
-  },
-  dayPill: {
-    width: 48,
-    height: 48,
-    borderRadius: BorderRadius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayPillText: {
-    fontSize: 18,
-    fontWeight: "600",
-    fontFamily: "Archivo_600SemiBold",
-  },
-  dayPillTextSelected: {
-    color: c.onChalk,
-    fontSize: 18,
-    fontWeight: "600",
-    fontFamily: "Archivo_600SemiBold",
-  },
-  previewSection: {
-    marginBottom: Spacing["3xl"],
-  },
-  previewCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.lg,
-    borderRadius: BorderRadius.md,
-  },
-  previewIcon: {
-    marginRight: Spacing.md,
-  },
-  previewText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  buttonSection: {
-    marginTop: "auto",
-  },
-  button: {
-    height: Spacing.buttonHeight,
-    borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: {
-    color: c.onChalk,
-    fontSize: 17,
-    fontWeight: "600",
-    fontFamily: "Archivo_600SemiBold",
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: Spacing.lg,
+    },
+    section: {
+      marginBottom: Spacing["2xl"],
+    },
+    modeCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: Spacing.lg,
+      marginBottom: Spacing.md,
+      overflow: "hidden",
+    },
+    modeCardIcon: {
+      marginRight: Spacing.md,
+    },
+    modeCardTextContainer: {
+      flex: 1,
+    },
+    modeCardTitle: {
+      fontSize: 16,
+      fontWeight: "600",
+      fontFamily: "Archivo_600SemiBold",
+      marginBottom: 2,
+    },
+    modeCardDesc: {
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    backRow: {
+      marginBottom: Spacing.md,
+    },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+    },
+    backButtonText: {
+      fontSize: 14,
+      marginLeft: 2,
+    },
+    label: {
+      fontSize: 17,
+      fontWeight: "600",
+      fontFamily: "Archivo_600SemiBold",
+      marginBottom: Spacing.sm,
+    },
+    hint: {
+      fontSize: 14,
+      marginBottom: Spacing.lg,
+    },
+    input: {
+      height: Spacing.inputHeight,
+      borderRadius: BorderRadius.sm,
+      paddingHorizontal: Spacing.lg,
+      fontSize: 16,
+      borderWidth: 1,
+    },
+    pillsContainer: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: Spacing.md,
+    },
+    dayPill: {
+      width: 48,
+      height: 48,
+      borderRadius: BorderRadius.md,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dayPillText: {
+      fontSize: 18,
+      fontWeight: "600",
+      fontFamily: "Archivo_600SemiBold",
+    },
+    dayPillTextSelected: {
+      color: c.onChalk,
+      fontSize: 18,
+      fontWeight: "600",
+      fontFamily: "Archivo_600SemiBold",
+    },
+    previewSection: {
+      marginBottom: Spacing["3xl"],
+    },
+    previewCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: Spacing.lg,
+      borderRadius: BorderRadius.md,
+    },
+    previewIcon: {
+      marginRight: Spacing.md,
+    },
+    previewText: {
+      flex: 1,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    buttonSection: {
+      marginTop: "auto",
+    },
+    button: {
+      height: Spacing.buttonHeight,
+      borderRadius: BorderRadius.full,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    buttonText: {
+      color: c.onChalk,
+      fontSize: 17,
+      fontWeight: "600",
+      fontFamily: "Archivo_600SemiBold",
+    },
+  });

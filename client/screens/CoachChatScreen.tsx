@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   View,
   StyleSheet,
@@ -11,7 +18,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -28,7 +39,10 @@ import {
   getWorkoutPlans,
   saveWorkoutPlan,
 } from "@/lib/storage";
-import { buildBriefingTimeline, buildDailyBriefingPayload } from "@/lib/coachHelpers";
+import {
+  buildBriefingTimeline,
+  buildDailyBriefingPayload,
+} from "@/lib/coachHelpers";
 import { translateDayName } from "@/lib/dayNameLabel";
 import { primaryPlan, todayOverview } from "@/lib/todayPlan";
 import { recentRecords } from "@/lib/strengthProgress";
@@ -42,7 +56,10 @@ import {
   sendCoachMessage,
   type CoachChatMessage,
 } from "@/lib/coachChat";
-import { applyModifyResultToPlan, requestPlanModify } from "@/lib/planModifyApi";
+import {
+  applyModifyResultToPlan,
+  requestPlanModify,
+} from "@/lib/planModifyApi";
 import { scheduleDataSync } from "@/lib/dataSync";
 import { confirmAlert } from "@/lib/confirmAlert";
 import { toast } from "@/lib/toast";
@@ -65,7 +82,8 @@ export default function CoachChatScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<Route>();
   const { dayLabel, sportLabel } = useCommitmentLabels();
   const localizeName = useLocalizeExerciseName();
@@ -76,13 +94,16 @@ export default function CoachChatScreen() {
   const locale: "de" | "en" = i18n.language.startsWith("de") ? "de" : "en";
 
   // Persist on every change; the list is small.
-  const update = useCallback((fn: (prev: CoachChatMessage[]) => CoachChatMessage[]) => {
-    setMessages((prev) => {
-      const next = fn(prev ?? []);
-      void saveCoachChat(next);
-      return next;
-    });
-  }, []);
+  const update = useCallback(
+    (fn: (prev: CoachChatMessage[]) => CoachChatMessage[]) => {
+      setMessages((prev) => {
+        const next = fn(prev ?? []);
+        void saveCoachChat(next);
+        return next;
+      });
+    },
+    [],
+  );
 
   useEffect(() => {
     void loadCoachChat().then((loaded) => {
@@ -90,7 +111,15 @@ export default function CoachChatScreen() {
       // Opened from the daily tip: that tip is the coach's opening line, so
       // "Antworten" really is replying to it.
       if (seed && loaded[loaded.length - 1]?.text !== seed) {
-        const next = [...loaded, { id: newId(), role: "coach" as const, text: seed, createdAt: Date.now() }];
+        const next = [
+          ...loaded,
+          {
+            id: newId(),
+            role: "coach" as const,
+            text: seed,
+            createdAt: Date.now(),
+          },
+        ];
         void saveCoachChat(next);
         setMessages(next);
       } else {
@@ -100,11 +129,15 @@ export default function CoachChatScreen() {
   }, [route.params?.seed]);
 
   const clearChat = useCallback(async () => {
-    const ok = await confirmAlert(t("coachChat.clearTitle"), t("coachChat.clearMessage"), {
-      confirmText: t("coachChat.clear"),
-      cancelText: t("common.cancel"),
-      destructive: true,
-    });
+    const ok = await confirmAlert(
+      t("coachChat.clearTitle"),
+      t("coachChat.clearMessage"),
+      {
+        confirmText: t("coachChat.clear"),
+        cancelText: t("common.cancel"),
+        destructive: true,
+      },
+    );
     if (!ok) return;
     await clearCoachChat();
     setMessages([]);
@@ -163,13 +196,19 @@ export default function CoachChatScreen() {
     const records = recentRecords(history, now);
     const lines = [
       prefs?.fitnessLevel ? `Level: ${prefs.fitnessLevel}` : "",
-      prefs?.fitnessGoals?.length ? `Goals: ${prefs.fitnessGoals.join(", ")}` : "",
+      prefs?.fitnessGoals?.length
+        ? `Goals: ${prefs.fitnessGoals.join(", ")}`
+        : "",
       prefs?.equipment ? `Equipment: ${prefs.equipment}` : "",
-      prefs?.avoidExercises?.length ? `Avoids: ${prefs.avoidExercises.join(", ")}` : "",
+      prefs?.avoidExercises?.length
+        ? `Avoids: ${prefs.avoidExercises.join(", ")}`
+        : "",
       commitments.length
         ? `Fixed sport: ${commitments.map((c) => `${sportLabel(c)} ${dayLabel(c.weekday)}`).join(", ")}`
         : "",
-      mobilityDays.length ? `Mobility days: ${mobilityDays.map(dayLabel).join(", ")}` : "",
+      mobilityDays.length
+        ? `Mobility days: ${mobilityDays.map(dayLabel).join(", ")}`
+        : "",
       `Main plan: ${primaryPlan(plans)?.name ?? "none"}`,
       "",
       payload.planSummary,
@@ -179,10 +218,15 @@ export default function CoachChatScreen() {
       records.length
         ? `New records (30 days): ${records.map((r) => `${r.exerciseName} ${r.weight}kg×${r.reps}`).join(", ")}`
         : "",
-      payload.performanceDetail ? `Best recent sets:\n${payload.performanceDetail}` : "",
+      payload.performanceDetail
+        ? `Best recent sets:\n${payload.performanceDetail}`
+        : "",
       payload.signalsText,
     ];
-    return lines.filter((l) => l !== undefined).join("\n").slice(0, 9500);
+    return lines
+      .filter((l) => l !== undefined)
+      .join("\n")
+      .slice(0, 9500);
   }, [i18n.language, t, dayLabel, sportLabel]);
 
   const prepareProposal = useCallback(
@@ -192,7 +236,9 @@ export default function CoachChatScreen() {
       if (!plan) {
         update((prev) =>
           prev.map((m) =>
-            m.id === messageId && m.proposal ? { ...m, proposal: { ...m.proposal, status: "failed" } } : m,
+            m.id === messageId && m.proposal
+              ? { ...m, proposal: { ...m.proposal, status: "failed" } }
+              : m,
           ),
         );
         return;
@@ -208,19 +254,31 @@ export default function CoachChatScreen() {
         const result = {
           ...raw,
           summary: localizeNamesInText(raw.summary ?? "", names),
-          changes: (raw.changes ?? []).map((c) => localizeNamesInText(c, names)),
+          changes: (raw.changes ?? []).map((c) =>
+            localizeNamesInText(c, names),
+          ),
         };
         update((prev) =>
           prev.map((m) =>
             m.id === messageId && m.proposal
-              ? { ...m, proposal: { ...m.proposal, planId: plan.id, status: "ready", result } }
+              ? {
+                  ...m,
+                  proposal: {
+                    ...m.proposal,
+                    planId: plan.id,
+                    status: "ready",
+                    result,
+                  },
+                }
               : m,
           ),
         );
       } catch {
         update((prev) =>
           prev.map((m) =>
-            m.id === messageId && m.proposal ? { ...m, proposal: { ...m.proposal, status: "failed" } } : m,
+            m.id === messageId && m.proposal
+              ? { ...m, proposal: { ...m.proposal, status: "failed" } }
+              : m,
           ),
         );
       }
@@ -235,12 +293,21 @@ export default function CoachChatScreen() {
       Haptics.selectionAsync();
       setDraft("");
       setSending(true);
-      const userMsg: CoachChatMessage = { id: newId(), role: "user", text, createdAt: Date.now() };
+      const userMsg: CoachChatMessage = {
+        id: newId(),
+        role: "user",
+        text,
+        createdAt: Date.now(),
+      };
       const withUser = [...messages, userMsg];
       update(() => withUser);
       try {
         const context = await buildContext();
-        const { reply, planChange } = await sendCoachMessage({ locale, context, messages: withUser });
+        const { reply, planChange } = await sendCoachMessage({
+          locale,
+          context,
+          messages: withUser,
+        });
         const plans = await getWorkoutPlans();
         const coachMsg: CoachChatMessage = {
           id: newId(),
@@ -248,7 +315,11 @@ export default function CoachChatScreen() {
           text: reply,
           createdAt: Date.now(),
           proposal: planChange
-            ? { instruction: planChange, planId: primaryPlan(plans)?.id ?? "", status: "loading" }
+            ? {
+                instruction: planChange,
+                planId: primaryPlan(plans)?.id ?? "",
+                status: "loading",
+              }
             : undefined,
         };
         update((prev) => [...prev, coachMsg]);
@@ -269,7 +340,16 @@ export default function CoachChatScreen() {
         setSending(false);
       }
     },
-    [draft, sending, messages, update, buildContext, locale, prepareProposal, t],
+    [
+      draft,
+      sending,
+      messages,
+      update,
+      buildContext,
+      locale,
+      prepareProposal,
+      t,
+    ],
   );
 
   const applyProposal = useCallback(
@@ -287,7 +367,11 @@ export default function CoachChatScreen() {
         scheduleDataSync();
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         update((prev) =>
-          prev.map((m) => (m.id === message.id && m.proposal ? { ...m, proposal: { ...m.proposal, status: "applied" } } : m)),
+          prev.map((m) =>
+            m.id === message.id && m.proposal
+              ? { ...m, proposal: { ...m.proposal, status: "applied" } }
+              : m,
+          ),
         );
         toast.success(t("coachChat.applied"));
       } catch {
@@ -300,7 +384,11 @@ export default function CoachChatScreen() {
   const dismissProposal = useCallback(
     (message: CoachChatMessage) => {
       update((prev) =>
-        prev.map((m) => (m.id === message.id && m.proposal ? { ...m, proposal: { ...m.proposal, status: "dismissed" } } : m)),
+        prev.map((m) =>
+          m.id === message.id && m.proposal
+            ? { ...m, proposal: { ...m.proposal, status: "dismissed" } }
+            : m,
+        ),
       );
     },
     [update],
@@ -325,19 +413,28 @@ export default function CoachChatScreen() {
         // The stack header is transparent; content starts below it.
         contentContainerStyle={[
           styles.list,
-          { paddingTop: paddingTopUnderHeader(headerHeight, insets.top, Spacing.lg) },
+          {
+            paddingTop: paddingTopUnderHeader(
+              headerHeight,
+              insets.top,
+              Spacing.lg,
+            ),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() =>
+          scrollRef.current?.scrollToEnd({ animated: true })
+        }
       >
         {messages && messages.length === 0 ? (
           <View style={styles.empty} testID="coach-chat-empty">
-            <View style={[styles.emptyIcon, { backgroundColor: theme.ironElevated2 }]}>
-              <Feather name="message-circle" size={26} color={theme.text} />
-            </View>
-            <ThemedText style={styles.emptyTitle}>{t("coachChat.emptyTitle")}</ThemedText>
-            <ThemedText style={[styles.emptyBody, { color: theme.textSecondary }]}>
+            <ThemedText style={styles.emptyTitle}>
+              {t("coachChat.emptyTitle")}
+            </ThemedText>
+            <ThemedText
+              style={[styles.emptyBody, { color: theme.textSecondary }]}
+            >
               {t("coachChat.emptyBody")}
             </ThemedText>
             <View style={styles.suggestions}>
@@ -345,10 +442,22 @@ export default function CoachChatScreen() {
                 <Pressable
                   key={s}
                   onPress={() => void send(s)}
-                  style={[styles.suggestion, { borderColor: theme.controlOutline }]}
+                  style={({ pressed }) => [
+                    styles.suggestion,
+                    {
+                      backgroundColor: pressed
+                        ? theme.ironElevated2
+                        : theme.chipIdle,
+                    },
+                  ]}
                   accessibilityRole="button"
                 >
                   <ThemedText style={styles.suggestionText}>{s}</ThemedText>
+                  <Feather
+                    name="arrow-up-right"
+                    size={16}
+                    color={theme.textSecondary}
+                  />
                 </Pressable>
               ))}
             </View>
@@ -356,17 +465,26 @@ export default function CoachChatScreen() {
         ) : null}
 
         {(messages ?? []).map((m) => (
-          <View key={m.id} style={m.role === "user" ? styles.rowUser : styles.rowCoach}>
+          <View
+            key={m.id}
+            style={m.role === "user" ? styles.rowUser : styles.rowCoach}
+          >
             <View
               style={[
                 styles.bubble,
                 m.role === "user"
                   ? [styles.bubbleUser, { backgroundColor: theme.primary }]
-                  : [styles.bubbleCoach, { backgroundColor: theme.ironElevated2 }],
+                  : [
+                      styles.bubbleCoach,
+                      { backgroundColor: theme.ironElevated2 },
+                    ],
               ]}
             >
               <ThemedText
-                style={[styles.bubbleText, { color: m.role === "user" ? theme.onChalk : theme.text }]}
+                style={[
+                  styles.bubbleText,
+                  { color: m.role === "user" ? theme.onChalk : theme.text },
+                ]}
                 selectable
               >
                 {m.text}
@@ -386,7 +504,13 @@ export default function CoachChatScreen() {
 
         {sending ? (
           <View style={styles.rowCoach}>
-            <View style={[styles.bubble, styles.bubbleCoach, { backgroundColor: theme.ironElevated2 }]}>
+            <View
+              style={[
+                styles.bubble,
+                styles.bubbleCoach,
+                { backgroundColor: theme.ironElevated2 },
+              ]}
+            >
               <ActivityIndicator size="small" color={theme.textSecondary} />
             </View>
           </View>
@@ -396,7 +520,10 @@ export default function CoachChatScreen() {
       <View
         style={[
           styles.inputBar,
-          { borderTopColor: theme.hairline, paddingBottom: Math.max(insets.bottom, Spacing.md) },
+          {
+            borderTopColor: theme.hairline,
+            paddingBottom: Math.max(insets.bottom, Spacing.md),
+          },
         ]}
       >
         <TextInput
@@ -404,7 +531,10 @@ export default function CoachChatScreen() {
           onChangeText={setDraft}
           placeholder={t("coachChat.placeholder")}
           placeholderTextColor={theme.textSecondary}
-          style={[styles.input, { color: theme.text, backgroundColor: theme.ironElevated2 }]}
+          style={[
+            styles.input,
+            { color: theme.text, backgroundColor: theme.ironElevated2 },
+          ]}
           multiline
           maxLength={1000}
           testID="input-coach-message"
@@ -414,13 +544,23 @@ export default function CoachChatScreen() {
           disabled={!draft.trim() || sending}
           style={[
             styles.sendBtn,
-            { backgroundColor: theme.primary, opacity: !draft.trim() || sending ? 0.4 : 1 },
+            // Disabled is a quiet well, not a faded chalk disc.
+            {
+              backgroundColor:
+                !draft.trim() || sending ? theme.ironElevated2 : theme.primary,
+            },
           ]}
           accessibilityRole="button"
           accessibilityLabel={t("coachChat.send")}
           testID="button-coach-send"
         >
-          <Feather name="arrow-up" size={20} color={theme.onChalk} />
+          <Feather
+            name="arrow-up"
+            size={20}
+            color={
+              !draft.trim() || sending ? theme.textSecondary : theme.onChalk
+            }
+          />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -443,27 +583,43 @@ function ProposalCard({
   const { t } = useTranslation();
   const p = message.proposal!;
   return (
-    <View style={[styles.proposal, { borderColor: theme.controlOutline }]} testID="card-coach-proposal">
+    <View
+      style={[styles.proposal, { borderColor: theme.controlOutline }]}
+      testID="card-coach-proposal"
+    >
       <View style={styles.proposalHeader}>
         <Feather name="edit-3" size={14} color={theme.text} />
-        <ThemedText style={styles.proposalTitle}>{t("coachChat.proposalTitle")}</ThemedText>
+        <ThemedText style={styles.proposalTitle}>
+          {t("coachChat.proposalTitle")}
+        </ThemedText>
       </View>
       {p.status === "loading" ? (
         <View style={styles.proposalLoading}>
           <ActivityIndicator size="small" color={theme.textSecondary} />
-          <ThemedText style={[styles.proposalMeta, { color: theme.textSecondary }]}>
+          <ThemedText
+            style={[styles.proposalMeta, { color: theme.textSecondary }]}
+          >
             {t("coachChat.proposalLoading")}
           </ThemedText>
         </View>
       ) : p.status === "failed" ? (
-        <ThemedText style={[styles.proposalMeta, { color: theme.textSecondary }]}>
+        <ThemedText
+          style={[styles.proposalMeta, { color: theme.textSecondary }]}
+        >
           {t("coachChat.proposalFailed")}
         </ThemedText>
       ) : (
         <>
-          {p.result?.summary ? <ThemedText style={styles.proposalSummary}>{p.result.summary}</ThemedText> : null}
+          {p.result?.summary ? (
+            <ThemedText style={styles.proposalSummary}>
+              {p.result.summary}
+            </ThemedText>
+          ) : null}
           {(p.result?.changes ?? []).slice(0, 5).map((c) => (
-            <ThemedText key={c} style={[styles.proposalMeta, { color: theme.textSecondary }]}>
+            <ThemedText
+              key={c}
+              style={[styles.proposalMeta, { color: theme.textSecondary }]}
+            >
               • {c}
             </ThemedText>
           ))}
@@ -471,10 +627,15 @@ function ProposalCard({
             <View style={styles.proposalActions}>
               <Pressable
                 onPress={onDismiss}
-                style={[styles.proposalBtn, { borderWidth: 1, borderColor: theme.controlOutline }]}
+                style={[
+                  styles.proposalBtn,
+                  { borderWidth: 1, borderColor: theme.controlOutline },
+                ]}
                 accessibilityRole="button"
               >
-                <ThemedText style={styles.proposalBtnText}>{t("coachChat.dismiss")}</ThemedText>
+                <ThemedText style={styles.proposalBtnText}>
+                  {t("coachChat.dismiss")}
+                </ThemedText>
               </Pressable>
               <Pressable
                 onPress={onApply}
@@ -482,14 +643,20 @@ function ProposalCard({
                 accessibilityRole="button"
                 testID="button-coach-apply"
               >
-                <ThemedText style={[styles.proposalBtnText, { color: theme.onChalk }]}>
+                <ThemedText
+                  style={[styles.proposalBtnText, { color: theme.onChalk }]}
+                >
                   {t("coachChat.apply")}
                 </ThemedText>
               </Pressable>
             </View>
           ) : (
-            <ThemedText style={[styles.proposalMeta, { color: theme.textSecondary }]}>
-              {p.status === "applied" ? `✓ ${t("coachChat.applied")}` : t("coachChat.dismissed")}
+            <ThemedText
+              style={[styles.proposalMeta, { color: theme.textSecondary }]}
+            >
+              {p.status === "applied"
+                ? `✓ ${t("coachChat.applied")}`
+                : t("coachChat.dismissed")}
             </ThemedText>
           )}
         </>
@@ -507,33 +674,25 @@ const makeStyles = (c: Palette) =>
       gap: Spacing.sm,
     },
     empty: {
-      alignItems: "center",
-      paddingTop: Spacing["2xl"],
-      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.xl,
       gap: Spacing.sm,
     },
-    emptyIcon: {
-      width: 56,
-      height: 56,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: Spacing.sm,
-    },
-    emptyTitle: { fontSize: 20, fontWeight: "700" },
-    emptyBody: { fontSize: 14, lineHeight: 20, textAlign: "center" },
+    emptyTitle: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
+    emptyBody: { fontSize: 15, lineHeight: 21 },
     suggestions: {
       marginTop: Spacing.lg,
       alignSelf: "stretch",
       gap: Spacing.sm,
     },
     suggestion: {
-      borderWidth: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.md,
       borderRadius: BorderRadius.lg,
       paddingVertical: Spacing.md,
       paddingHorizontal: Spacing.lg,
     },
-    suggestionText: { fontSize: 14 },
+    suggestionText: { flex: 1, fontSize: 15, lineHeight: 20 },
     rowUser: { alignItems: "flex-end" },
     rowCoach: { alignItems: "flex-start", gap: Spacing.sm },
     bubble: {
@@ -554,10 +713,18 @@ const makeStyles = (c: Palette) =>
     },
     proposalHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
     proposalTitle: { fontSize: 13, fontWeight: "700" },
-    proposalLoading: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+    proposalLoading: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.sm,
+    },
     proposalSummary: { fontSize: 14, lineHeight: 20 },
     proposalMeta: { fontSize: 13, lineHeight: 18 },
-    proposalActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.xs },
+    proposalActions: {
+      flexDirection: "row",
+      gap: Spacing.sm,
+      marginTop: Spacing.xs,
+    },
     proposalBtn: {
       flex: 1,
       alignItems: "center",

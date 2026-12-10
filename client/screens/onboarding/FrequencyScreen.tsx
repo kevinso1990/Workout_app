@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo} from "react";
+import React, { useEffect, useMemo } from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -13,6 +13,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/ThemedText";
+import { OnboardingFooter } from "@/components/onboarding/OnboardingFooter";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
 import type { Palette } from "@/constants/palettes";
@@ -72,15 +73,20 @@ function DayPill({
     >
       {selected ? (
         <View style={[styles.dayPill, { backgroundColor: theme.primary }]}>
-          <ThemedText style={styles.dayPillNumberSelected}>{day}</ThemedText>
-          <ThemedText style={styles.dayPillLabelSelected}>{label}</ThemedText>
+          <ThemedText
+            style={[styles.dayPillNumberSelected, { color: theme.onChalk }]}
+          >
+            {day}
+          </ThemedText>
         </View>
       ) : (
         <View
-          style={[styles.dayPill, { backgroundColor: theme.backgroundDefault }]}
+          style={[styles.dayPill, { backgroundColor: theme.chipIdle }]}
+          accessibilityLabel={label}
         >
-          <ThemedText style={[styles.dayPillNumber, { color: theme.text }]}>{day}</ThemedText>
-          <ThemedText style={[styles.dayPillLabel, { color: theme.textSecondary }]}>{label}</ThemedText>
+          <ThemedText style={[styles.dayPillNumber, { color: theme.text }]}>
+            {day}
+          </ThemedText>
         </View>
       )}
     </AnimatedPressable>
@@ -95,11 +101,6 @@ export default function FrequencyScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<OnboardingStackParamList>>();
   const { state, setWorkoutDays } = useOnboarding();
-  const buttonScale = useSharedValue(1);
-
-  const animatedButtonStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
 
   // Gym days can only go where no sport already sits. Offering 6x to someone
   // with three sport days would take an answer the plan cannot honour, so the
@@ -108,7 +109,8 @@ export default function FrequencyScreen() {
   const availableDays = DAYS.filter((d) => d.value <= freeDays);
 
   useEffect(() => {
-    if (state.workoutDaysPerWeek > freeDays) setWorkoutDays(Math.max(1, freeDays));
+    if (state.workoutDaysPerWeek > freeDays)
+      setWorkoutDays(Math.max(1, freeDays));
   }, [freeDays, state.workoutDaysPerWeek, setWorkoutDays]);
 
   const handleDaySelect = (day: number) => {
@@ -121,19 +123,29 @@ export default function FrequencyScreen() {
   };
 
   return (
-    <View style={[styles.container, { flex: 1, backgroundColor: theme.backgroundRoot }]}>
+    <View
+      style={[
+        styles.container,
+        { flex: 1, backgroundColor: theme.backgroundRoot },
+      ]}
+    >
       <View
         style={[
           styles.content,
           {
             ...screenHeaderSafeAreaStyle(insets.top),
-            paddingBottom: insets.bottom + Spacing.xl,
+            paddingBottom: insets.bottom + Spacing.lg,
           },
         ]}
       >
         <View>
           <Animated.View entering={FadeInUp.delay(100).duration(500)}>
-            <ProgressBar showBrand step={5} total={6} style={{ marginBottom: Spacing.xl }} />
+            <ProgressBar
+              showBrand
+              step={5}
+              total={6}
+              style={{ marginBottom: Spacing.xl }}
+            />
           </Animated.View>
 
           <Animated.View entering={FadeInUp.delay(200).duration(500)}>
@@ -176,136 +188,105 @@ export default function FrequencyScreen() {
           </Animated.View>
         </View>
 
-        <Animated.View entering={FadeInUp.delay(500).duration(500)} style={styles.buttonsRow}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            style={[styles.backButton, { borderColor: theme.border }]}
-            testID="button-back"
-          >
-            <ThemedText style={[styles.backButtonText, { color: theme.text }]}>{t("onboarding.back")}</ThemedText>
-          </Pressable>
-          <AnimatedPressable
-            onPress={handleNext}
-            onPressIn={() => {
-              buttonScale.value = withSpring(0.96, {
-                damping: 15,
-                stiffness: 150,
-              });
-            }}
-            onPressOut={() => {
-              buttonScale.value = withSpring(1, {
-                damping: 15,
-                stiffness: 150,
-              });
-            }}
-            style={[animatedButtonStyle, styles.nextButtonContainer]}
-            testID="button-next"
-          >
-            <View style={[styles.button, { backgroundColor: theme.primary }]}>
-              <ThemedText style={styles.buttonText}>{t("onboarding.next")}</ThemedText>
-            </View>
-          </AnimatedPressable>
+        <Animated.View
+          entering={FadeInUp.delay(500).duration(500)}
+          style={styles.buttonsRow}
+        >
+          <OnboardingFooter
+            onBack={() => navigation.goBack()}
+            onNext={handleNext}
+            nextTestID="button-next"
+          />
         </Animated.View>
       </View>
     </View>
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: Spacing["2xl"],
-    justifyContent: "space-between",
-  },
-  questionContainer: {
-    marginBottom: Spacing["4xl"],
-  },
-  question: {
-    fontSize: 28,
-    lineHeight: 36,
-    fontWeight: "700",
-    fontFamily: "Oswald_700Bold",
-    textAlign: "center",
-    marginBottom: Spacing.md,
-  },
-  hint: {
-    fontSize: 15,
-    textAlign: "center",
-  },
-  pillsContainer: {
-    flexDirection: "row",
-    gap: Spacing.xs,
-  },
-  dayPill: {
-    height: 64,
-    borderRadius: BorderRadius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-  },
-  dayPillNumber: {
-    fontSize: 18,
-    fontWeight: "700",
-    fontFamily: "Oswald_700Bold",
-  },
-  dayPillNumberSelected: {
-    color: c.onChalk,
-    fontSize: 18,
-    fontWeight: "700",
-    fontFamily: "Oswald_700Bold",
-  },
-  dayPillLabel: {
-    fontSize: 10,
-    fontWeight: "500",
-  },
-  dayPillLabelSelected: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 10,
-    fontWeight: "500",
-  },
-  recommendationContainer: {
-    marginTop: Spacing["3xl"],
-    alignItems: "center",
-  },
-  recommendation: {
-    fontSize: 14,
-    textAlign: "center",
-    fontStyle: "italic",
-  },
-  buttonsRow: {
-    flexDirection: "row",
-    gap: Spacing.md,
-  },
-  backButton: {
-    height: Spacing.buttonHeight,
-    paddingHorizontal: Spacing["2xl"],
-    borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    backgroundColor: c.ironElevated2,
-  },
-  backButtonText: {
-    fontSize: 17,
-    fontWeight: "600",
-    fontFamily: "Oswald_600SemiBold",
-  },
-  nextButtonContainer: {
-    flex: 1,
-  },
-  button: {
-    height: Spacing.buttonHeight,
-    borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: {
-    color: c.onChalk,
-    fontSize: 17,
-    fontWeight: "600",
-    fontFamily: "Oswald_600SemiBold",
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    content: {
+      flex: 1,
+      paddingHorizontal: Spacing.lg,
+      justifyContent: "space-between",
+    },
+    questionContainer: {
+      marginBottom: Spacing["4xl"],
+    },
+    question: {
+      fontSize: 28,
+      lineHeight: 36,
+      fontWeight: "700",
+      fontFamily: "Oswald_700Bold",
+      textAlign: "center",
+      marginBottom: Spacing.md,
+    },
+    hint: {
+      fontSize: 15,
+      textAlign: "center",
+    },
+    pillsContainer: {
+      flexDirection: "row",
+      gap: Spacing.xs,
+    },
+    dayPill: {
+      height: 64,
+      borderRadius: BorderRadius.lg,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 2,
+    },
+    // Numbers are set in the mono face like every other count in the app.
+    dayPillNumber: {
+      fontSize: 20,
+      lineHeight: 26,
+      fontFamily: "IBMPlexMono_500Medium",
+    },
+    dayPillNumberSelected: {
+      fontSize: 20,
+      lineHeight: 26,
+      fontFamily: "IBMPlexMono_500Medium",
+    },
+    recommendationContainer: {
+      marginTop: Spacing["3xl"],
+      alignItems: "center",
+    },
+    recommendation: {
+      fontSize: 14,
+      textAlign: "center",
+      fontStyle: "italic",
+    },
+    buttonsRow: {},
+    backButton: {
+      height: Spacing.buttonHeight,
+      paddingHorizontal: Spacing["2xl"],
+      borderRadius: BorderRadius.full,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      backgroundColor: c.ironElevated2,
+    },
+    backButtonText: {
+      fontSize: 17,
+      fontWeight: "600",
+      fontFamily: "Oswald_600SemiBold",
+    },
+    nextButtonContainer: {
+      flex: 1,
+    },
+    button: {
+      height: Spacing.buttonHeight,
+      borderRadius: BorderRadius.full,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    buttonText: {
+      color: c.onChalk,
+      fontSize: 17,
+      fontWeight: "600",
+      fontFamily: "Oswald_600SemiBold",
+    },
+  });

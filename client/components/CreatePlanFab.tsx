@@ -24,12 +24,15 @@ import { useTheme } from "@/hooks/useTheme";
 import { useExerciseCatalog } from "@/hooks/useExerciseCatalog";
 import { isMobilityExercise } from "@/lib/exerciseTaxonomy";
 import { MOBILITY_PLAN_ID } from "@/lib/mobilitySchedule";
-import { getWorkoutPlans, saveWorkoutPlan, type WorkoutPlan } from "@/lib/storage";
+import {
+  getWorkoutPlans,
+  saveWorkoutPlan,
+  type WorkoutPlan,
+} from "@/lib/storage";
 import { scheduleDataSync } from "@/lib/dataSync";
 import { toast } from "@/lib/toast";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 
 export function CreatePlanFab({
   hidden = false,
@@ -95,7 +98,8 @@ export function CreatePlanFab({
   };
 
   const goCardio = () => afterClose(() => navigation.navigate("LogCardio"));
-  const goCreatePlan = () => afterClose(() => navigation.navigate("CreatePlan"));
+  const goCreatePlan = () =>
+    afterClose(() => navigation.navigate("CreatePlan"));
   const goGoalPlan = () => afterClose(() => navigation.navigate("GoalPlan"));
   const goImport = () => afterClose(() => navigation.navigate("ImportWorkout"));
   const goMobility = () => afterClose(() => void startMobilitySession());
@@ -173,7 +177,10 @@ export function CreatePlanFab({
         <Pressable
           onPress={openSheet}
           hitSlop={10}
-          style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [
+            styles.headerBtn,
+            pressed && { opacity: 0.6 },
+          ]}
           testID="button-fab-create"
           accessibilityRole="button"
           accessibilityLabel={t("addWorkout.fabLabel")}
@@ -232,25 +239,51 @@ export function CreatePlanFab({
             ]}
             onPress={(e) => e.stopPropagation?.()}
           >
-            <View style={[styles.sheetHandle, { backgroundColor: theme.border }]} />
-            <ThemedText style={styles.sheetTitle}>{t("addWorkout.title")}</ThemedText>
+            <View
+              style={[styles.sheetHandle, { backgroundColor: theme.border }]}
+            />
+            <ThemedText style={styles.sheetTitle}>
+              {t("addWorkout.title")}
+            </ThemedText>
 
             {/* Importing the plan you already train by comes first (STRATEGY.md). */}
-            <Pressable style={styles.sheetItem} onPress={goImport} testID="button-add-import">
-              <View style={[styles.sheetIcon, { backgroundColor: theme.primary + "1A" }]}>
+            <Pressable
+              style={styles.sheetItem}
+              onPress={goImport}
+              testID="button-add-import"
+            >
+              <View
+                style={[
+                  styles.sheetIcon,
+                  { backgroundColor: theme.primary + "1A" },
+                ]}
+              >
                 <Feather name="camera" size={20} color={theme.chalk} />
               </View>
               <View style={styles.sheetCopy}>
                 <ThemedText style={styles.sheetItemTitle}>
-                  {t("plans.importBanner.title", { defaultValue: "Plan importieren" })}
+                  {t("plans.importBanner.title", {
+                    defaultValue: "Plan importieren",
+                  })}
                 </ThemedText>
                 <ThemedText style={styles.sheetItemDesc}>
-                  {t("plans.importBanner.subtitle", { defaultValue: "PDF oder Foto → KI-Prüfung" })}
+                  {t("plans.importBanner.subtitle", {
+                    defaultValue: "PDF oder Foto → KI-Prüfung",
+                  })}
                 </ThemedText>
               </View>
             </Pressable>
-            <Pressable style={styles.sheetItem} onPress={goCreatePlan} testID="button-add-create-plan">
-              <View style={[styles.sheetIcon, { backgroundColor: theme.primary + "1A" }]}>
+            <Pressable
+              style={styles.sheetItem}
+              onPress={goCreatePlan}
+              testID="button-add-create-plan"
+            >
+              <View
+                style={[
+                  styles.sheetIcon,
+                  { backgroundColor: theme.primary + "1A" },
+                ]}
+              >
                 <Feather name="clipboard" size={20} color={theme.chalk} />
               </View>
               <View style={styles.sheetCopy}>
@@ -263,8 +296,17 @@ export function CreatePlanFab({
               </View>
             </Pressable>
 
-            <Pressable style={styles.sheetItem} onPress={goGoalPlan} testID="button-add-goal-plan">
-              <View style={[styles.sheetIcon, { backgroundColor: theme.primary + "1A" }]}>
+            <Pressable
+              style={styles.sheetItem}
+              onPress={goGoalPlan}
+              testID="button-add-goal-plan"
+            >
+              <View
+                style={[
+                  styles.sheetIcon,
+                  { backgroundColor: theme.primary + "1A" },
+                ]}
+              >
                 <Feather name="target" size={20} color={theme.chalk} />
               </View>
               <View style={styles.sheetCopy}>
@@ -277,8 +319,17 @@ export function CreatePlanFab({
               </View>
             </Pressable>
 
-            <Pressable style={styles.sheetItem} onPress={goMobility} testID="button-add-mobility">
-              <View style={[styles.sheetIcon, { backgroundColor: theme.primary + "1A" }]}>
+            <Pressable
+              style={styles.sheetItem}
+              onPress={goMobility}
+              testID="button-add-mobility"
+            >
+              <View
+                style={[
+                  styles.sheetIcon,
+                  { backgroundColor: theme.primary + "1A" },
+                ]}
+              >
                 <Feather name="wind" size={20} color={theme.chalk} />
               </View>
               <View style={styles.sheetCopy}>
@@ -291,8 +342,17 @@ export function CreatePlanFab({
               </View>
             </Pressable>
 
-            <Pressable style={styles.sheetItem} onPress={goCardio} testID="button-add-cardio">
-              <View style={[styles.sheetIcon, { backgroundColor: theme.primary + "1A" }]}>
+            <Pressable
+              style={[styles.sheetItem, { borderBottomWidth: 0 }]}
+              onPress={goCardio}
+              testID="button-add-cardio"
+            >
+              <View
+                style={[
+                  styles.sheetIcon,
+                  { backgroundColor: theme.primary + "1A" },
+                ]}
+              >
                 <ActivityIcon sport="running" size={20} color={theme.chalk} />
               </View>
               <View style={styles.sheetCopy}>
@@ -304,7 +364,6 @@ export function CreatePlanFab({
                 </ThemedText>
               </View>
             </Pressable>
-
           </Pressable>
         </Pressable>
       </Modal>
@@ -312,70 +371,76 @@ export function CreatePlanFab({
   );
 }
 
-const makeStyles = (c: Palette) => StyleSheet.create({
-  container: {
-    position: "absolute",
-    right: Spacing.xl,
-    zIndex: 1000,
-    elevation: 8,
-  },
-  containerWeb: {
-    position: "fixed" as "absolute",
-    zIndex: 9999,
-  },
-  headerBtn: {
-    paddingHorizontal: 16,
-  },
-  fab: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-  },
-  sheetOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    borderTopLeftRadius: BorderRadius.lg,
-    borderTopRightRadius: BorderRadius.lg,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-  },
-  sheetHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: Spacing.md,
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: Spacing.md,
-  },
-  sheetItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-    paddingVertical: Spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(236,233,225,0.09)",
-  },
-  sheetIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sheetCopy: { flex: 1 },
-  sheetItemTitle: { fontSize: 16, fontWeight: "600" },
-  sheetItemDesc: { fontSize: 13, color: c.textSecondary, marginTop: 2 },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    container: {
+      position: "absolute",
+      right: Spacing.xl,
+      zIndex: 1000,
+      elevation: 8,
+    },
+    containerWeb: {
+      position: "fixed" as "absolute",
+      zIndex: 9999,
+    },
+    headerBtn: {
+      paddingHorizontal: 16,
+    },
+    fab: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+    },
+    sheetOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      justifyContent: "flex-end",
+    },
+    sheet: {
+      borderTopLeftRadius: BorderRadius.lg,
+      borderTopRightRadius: BorderRadius.lg,
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.sm,
+    },
+    sheetHandle: {
+      width: 36,
+      height: 4,
+      borderRadius: 2,
+      alignSelf: "center",
+      marginBottom: Spacing.md,
+    },
+    sheetTitle: {
+      fontSize: 18,
+      fontWeight: "700",
+      marginBottom: Spacing.md,
+    },
+    sheetItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.md,
+      paddingVertical: Spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: "rgba(236,233,225,0.09)",
+    },
+    sheetIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sheetCopy: { flex: 1 },
+    sheetItemTitle: { fontSize: 16, fontWeight: "600" },
+    sheetItemDesc: {
+      fontSize: 13,
+      lineHeight: 18,
+      color: c.textSecondary,
+      marginTop: 2,
+    },
+  });
