@@ -39,6 +39,9 @@ import { getApiUrl } from "@/lib/query-client";
 import { useExerciseCatalog } from "@/hooks/useExerciseCatalog";
 import { ServerExerciseThumb } from "@/components/ServerExerciseThumb";
 import { getExerciseDisplayName } from "@/lib/exerciseDisplayName";
+import { exerciseHistory } from "@/lib/exerciseHistory";
+import { formatKg } from "@/lib/formatWeight";
+import { formatVolume } from "@/lib/strengthProgress";
 import { translateMuscleGroup, translateEquipment, isMobilityExercise, broadMuscleGroup } from "@/lib/exerciseTaxonomy";
 import { searchExercises, searchExercisesDetailed } from "@shared/exerciseSearch";
 import {
@@ -613,86 +616,37 @@ function ExerciseProgressModal({
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  const stats = useMemo<ExerciseStats | null>(() => {
-    if (!exercise || !history.length) return null;
-
-    const exerciseSessions: { date: string; sets: { weight: number; reps: number }[] }[] = [];
-
-    history.forEach((session) => {
-      session.exercises.forEach((ex, exIdx) => {
-        if (ex.name.toLowerCase() === exercise.name.toLowerCase()) {
-          const progress = session.exerciseProgress?.[exIdx];
-          if (progress) {
-            const completedSets = progress.sets
-              .filter((s) => s.completed)
-              .map((s) => ({
-                weight: parseFloat(s.weight) || 0,
-                reps: parseInt(s.reps) || 0,
-              }));
-            if (completedSets.length > 0) {
-              exerciseSessions.push({
-                date: session.completedAt,
-                sets: completedSets,
-              });
-            }
-          }
-        }
-      });
-    });
-
-    if (exerciseSessions.length === 0) return null;
-
-    let totalSets = 0;
-    let totalReps = 0;
-    let totalVolume = 0;
-    let bestSet: { weight: number; reps: number; volume: number } | null = null;
-
-    const recentSessions = exerciseSessions.slice(0, 10).map((session) => {
-      let sessionVolume = 0;
-      session.sets.forEach((set) => {
-        const volume = set.weight * set.reps;
-        sessionVolume += volume;
-        totalVolume += volume;
-        totalSets++;
-        totalReps += set.reps;
-
-        if (!bestSet || volume > bestSet.volume) {
-          bestSet = { weight: set.weight, reps: set.reps, volume };
-        }
-      });
-      return {
-        date: session.date,
-        volume: sessionVolume,
-        sets: session.sets.length,
-      };
-    });
-
-    const volumeTrend =
-      recentSessions.length >= 2
-        ? ((recentSessions[0].volume - recentSessions[recentSessions.length - 1].volume) /
-            recentSessions[recentSessions.length - 1].volume) *
-          100
-        : 0;
-
-    return {
-      totalSessions: exerciseSessions.length,
-      totalSets,
-      totalReps,
-      totalVolume,
-      bestSet,
-      recentSessions: recentSessions.reverse(),
-      volumeTrend: isFinite(volumeTrend) ? volumeTrend : 0,
-    };
-  }, [exercise, history]);
-
-  const maxVolume = stats
-    ? Math.max(...stats.recentSessions.map((s) => s.volume), 1)
-    : 1;
+  const data = useMemo(
+    () => (exercise ? exerciseHistory(history, exercise.name) : null),
+    [exercise, history],
+  );
 
   if (!exercise) return null;
 
+  const lang = i18n.language;
+  const shortDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "short" });
+  const setText = (w: number, r: number) =>
+    data?.repsOnly || w <= 0 ? `${r} ${t("activeWorkout.repsUnit")}` : `${formatKg(w)} kg × ${r}`;
+
+  // Last 12 sessions; bars scaled over their own range so a 5 kg gain on a
+  // 100 kg lift is visible instead of every bar sitting near the top.
+  const chart = data ? data.sessions.slice(-12) : [];
+  const values = chart.map((s) => s.metric);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const barHeight = (v: number) => (hi === lo ? 0.6 : 0.2 + (0.8 * (v - lo)) / (hi - lo));
+  const delta = chart.length >= 2 ? chart[chart.length - 1].metric - chart[0].metric : 0;
+  const deltaText =
+    delta === 0
+      ? null
+      : t("exercisesScreen.progressModal.since", {
+          delta: `${delta > 0 ? "+" : "−"}${data?.repsOnly ? `${Math.abs(delta)} ${t("activeWorkout.repsUnit")}` : `${formatKg(Math.abs(delta))} kg`}`,
+          date: shortDate(chart[0].date),
+        });
+
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View
           style={[
@@ -700,168 +654,140 @@ function ExerciseProgressModal({
             { backgroundColor: theme.backgroundDefault, paddingBottom: insets.bottom + Spacing.lg },
           ]}
         >
-          <View style={styles.modalHeader}>
-            <View style={{ flex: 1 }}>
-              <ThemedText style={styles.modalTitle}>{getExerciseDisplayName(exercise, i18n.language)}</ThemedText>
-              <ThemedText style={[styles.progressSubtitle, { color: theme.textSecondary }]}>
-                {translateMuscleGroup(t, exercise.muscleGroup)} • {translateEquipment(t, exercise.equipment)}
+          <View style={styles.historyHeader}>
+            <ServerExerciseThumb exerciseName={exercise.name} style={styles.historyThumb} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <ThemedText style={styles.historyTitle} numberOfLines={2}>
+                {getExerciseDisplayName(exercise, lang)}
+              </ThemedText>
+              <ThemedText style={[styles.progressSubtitle, { color: theme.textSecondary }]} numberOfLines={1}>
+                {translateMuscleGroup(t, exercise.muscleGroup)} · {translateEquipment(t, exercise.equipment)}
               </ThemedText>
             </View>
             <Pressable
               onPress={onClose}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              hitSlop={10}
+              style={[styles.historyClose, { backgroundColor: theme.chipIdle }]}
               testID="button-close-progress-modal"
               accessibilityLabel={t("exercisesScreen.progressModal.close")}
             >
-              <Feather name="x" size={24} color={theme.text} />
+              <Feather name="x" size={18} color={theme.text} />
             </Pressable>
           </View>
 
-          {/* Same image source as the grid card; this modal had its own map
-              of ids that don't exist upstream, so it mostly showed nothing. */}
-          <ServerExerciseThumb exerciseName={exercise.name} style={styles.progressModalImage} />
-
-          {stats ? (
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-              <View style={styles.statsGrid}>
-                <View style={[styles.statCard, { backgroundColor: theme.backgroundSecondary }]}>
-                  <Feather name="calendar" size={20} color={theme.primary} />
-                  <ThemedText style={styles.statValue}>{stats.totalSessions}</ThemedText>
-                  <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-                    {t("exercisesScreen.progressModal.sessions")}
-                  </ThemedText>
-                </View>
-                <View style={[styles.statCard, { backgroundColor: theme.backgroundSecondary }]}>
-                  <Feather name="layers" size={20} color={theme.primary} />
-                  <ThemedText style={styles.statValue}>{stats.totalSets}</ThemedText>
-                  <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-                    {t("exercisesScreen.progressModal.totalSets")}
-                  </ThemedText>
-                </View>
-                <View style={[styles.statCard, { backgroundColor: theme.backgroundSecondary }]}>
-                  <Feather name="repeat" size={20} color={theme.primary} />
-                  <ThemedText style={styles.statValue}>{stats.totalReps}</ThemedText>
-                  <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-                    {t("exercisesScreen.progressModal.totalReps")}
-                  </ThemedText>
-                </View>
-                <View style={[styles.statCard, { backgroundColor: theme.backgroundSecondary }]}>
-                  <Feather name="bar-chart-2" size={20} color={theme.primary} />
-                  <ThemedText style={styles.statValue}>
-                    {stats.totalVolume >= 1000
-                      ? `${(stats.totalVolume / 1000).toFixed(1)}t`
-                      : `${stats.totalVolume}kg`}
-                  </ThemedText>
-                  <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-                    {t("exercisesScreen.progressModal.totalVolume")}
-                  </ThemedText>
-                </View>
+          {data ? (
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.xl }}>
+              {/* The record first: it is what someone opening a lift wants. */}
+              <View>
+                <ThemedText style={[styles.historyOverline, { color: theme.textSecondary }]}>
+                  {t("exercisesScreen.progressModal.bestSet")}
+                </ThemedText>
+                <ThemedText style={styles.historyBest}>{setText(data.best.set.weight, data.best.set.reps)}</ThemedText>
+                <ThemedText style={[styles.historyBestMeta, { color: theme.textSecondary }]}>
+                  {data.repsOnly
+                    ? shortDate(data.best.date)
+                    : t("exercisesScreen.progressModal.e1rmLine", {
+                        kg: formatKg(data.best.metric),
+                        date: shortDate(data.best.date),
+                      })}
+                </ThemedText>
               </View>
 
-              {stats.bestSet ? (
-                <View style={[styles.prCard, { backgroundColor: theme.primary + "15" }]}>
-                  <View style={styles.prHeader}>
-                    <Feather name="award" size={24} color={theme.primary} />
-                    <ThemedText style={[styles.prTitle, { color: theme.primary }]}>
-                      {t("exercisesScreen.progressModal.personalRecord")}
+              {chart.length >= 2 ? (
+                <View style={[styles.historyPanel, panelFrame(theme)]}>
+                  <PanelFill />
+                  <View style={styles.historyChartHead}>
+                    <ThemedText style={[styles.historyOverline, { color: theme.textSecondary }]}>
+                      {data.repsOnly
+                        ? t("exercisesScreen.progressModal.repsTitle")
+                        : t("exercisesScreen.progressModal.e1rmTitle")}
                     </ThemedText>
+                    {deltaText ? (
+                      <ThemedText style={[styles.historyDelta, { color: theme.text }]}>{deltaText}</ThemedText>
+                    ) : null}
                   </View>
-                  <ThemedText style={styles.prValue}>
-                    {stats.bestSet.weight}kg x {stats.bestSet.reps} reps
-                  </ThemedText>
-                  <ThemedText style={[styles.prVolume, { color: theme.textSecondary }]}>
-                    {t("exercisesScreen.progressModal.volume", { volume: stats.bestSet.volume })}
-                  </ThemedText>
-                </View>
-              ) : null}
-
-              <View style={styles.trendSection}>
-                <View style={styles.trendHeader}>
-                  <ThemedText style={styles.sectionTitle}>{t("exercisesScreen.progressModal.volumeTrend")}</ThemedText>
-                  {stats.volumeTrend !== 0 ? (
-                    <View
-                      style={[
-                        styles.trendBadge,
-                        { backgroundColor: stats.volumeTrend > 0 ? theme.plateLight + "20" : theme.plateHeavy + "20" },
-                      ]}
-                    >
-                      <Feather
-                        name={stats.volumeTrend > 0 ? "trending-up" : "trending-down"}
-                        size={14}
-                        color={stats.volumeTrend > 0 ? theme.plateLight : theme.plateHeavy}
-                      />
-                      <ThemedText
-                        style={[
-                          styles.trendText,
-                          { color: stats.volumeTrend > 0 ? theme.plateLight : theme.plateHeavy },
-                        ]}
-                      >
-                        {stats.volumeTrend > 0 ? "+" : ""}
-                        {stats.volumeTrend.toFixed(0)}%
-                      </ThemedText>
-                    </View>
-                  ) : null}
-                </View>
-
-                <View style={styles.chartContainer}>
-                  {stats.recentSessions.map((session, idx) => (
-                    <View key={idx} style={styles.chartBar}>
-                      <View style={styles.barContainer}>
+                  <View style={styles.historyChart}>
+                    {chart.map((s, i) => (
+                      <View key={s.date + i} style={styles.historyBarSlot}>
                         <View
                           style={[
-                            styles.bar,
+                            styles.historyBar,
                             {
-                              height: `${(session.volume / maxVolume) * 100}%`,
-                              backgroundColor: theme.primary,
+                              height: `${barHeight(s.metric) * 100}%`,
+                              backgroundColor: i === chart.length - 1 ? theme.chalk : theme.controlOutline,
                             },
                           ]}
                         />
                       </View>
-                      <ThemedText style={[styles.barLabel, { color: theme.textSecondary }]}>
-                        {new Date(session.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}
-                      </ThemedText>
-                    </View>
-                  ))}
+                    ))}
+                  </View>
+                  <View style={styles.historyChartAxis}>
+                    <ThemedText style={[styles.historyAxisText, { color: theme.textSecondary }]}>
+                      {shortDate(chart[0].date)}
+                    </ThemedText>
+                    <ThemedText style={[styles.historyAxisText, { color: theme.textSecondary }]}>
+                      {shortDate(chart[chart.length - 1].date)}
+                    </ThemedText>
+                  </View>
                 </View>
+              ) : null}
+
+              <View style={[styles.historyStrip, panelFrame(theme)]}>
+                <PanelFill />
+                {[
+                  [String(data.sessions.length), t("exercisesScreen.progressModal.sessions")],
+                  [String(data.totalSets), t("exercisesScreen.progressModal.setsLabel")],
+                  ...(data.repsOnly
+                    ? []
+                    : [[formatVolume(data.totalVolume, lang), t("exercisesScreen.progressModal.volumeLabel")]]),
+                ].map(([value, label], i) => (
+                  <View
+                    key={label}
+                    style={[
+                      styles.historyStripCell,
+                      i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.hairline },
+                    ]}
+                  >
+                    <ThemedText style={styles.historyStripValue}>{value}</ThemedText>
+                    <ThemedText style={[styles.historyStripLabel, { color: theme.textSecondary }]}>{label}</ThemedText>
+                  </View>
+                ))}
               </View>
 
-              <View style={styles.historySection}>
-                <ThemedText style={styles.sectionTitle}>{t("exercisesScreen.progressModal.recentSessions")}</ThemedText>
-                {stats.recentSessions
-                  .slice()
-                  .reverse()
-                  .map((session, idx) => (
-                    <View
-                      key={idx}
-                      style={[styles.historyItem, { backgroundColor: theme.backgroundSecondary }]}
-                    >
-                      <View style={styles.historyLeft}>
-                        <ThemedText style={styles.historyDate}>
-                          {new Date(session.date).toLocaleDateString(i18n.language, {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                          })}
+              {/* Every set of every session, newest first — the log itself,
+                  not a volume number per day. */}
+              <View>
+                <ThemedText style={[styles.historyOverline, { color: theme.textSecondary, marginBottom: Spacing.sm }]}>
+                  {t("exercisesScreen.progressModal.history")}
+                </ThemedText>
+                <View style={[styles.historyPanel, panelFrame(theme), { paddingVertical: 0 }]}>
+                  <PanelFill />
+                  {data.sessions
+                    .slice()
+                    .reverse()
+                    .slice(0, 20)
+                    .map((s, i) => (
+                      <View
+                        key={s.date + i}
+                        style={[
+                          styles.historyRow,
+                          i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.hairline },
+                        ]}
+                      >
+                        <ThemedText style={[styles.historyRowDate, { color: theme.textSecondary }]}>
+                          {new Date(s.date).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" })}
                         </ThemedText>
-                        <ThemedText style={[styles.historySets, { color: theme.textSecondary }]}>
-                          {t("exercisesScreen.progressModal.sets", { count: session.sets })}
+                        <ThemedText style={styles.historyRowSets}>
+                          {s.sets.map((x) => setText(x.weight, x.reps)).join("   ")}
                         </ThemedText>
                       </View>
-                      <ThemedText style={[styles.historyVolume, { color: theme.primary }]}>
-                        {session.volume}kg
-                      </ThemedText>
-                    </View>
-                  ))}
+                    ))}
+                </View>
               </View>
             </ScrollView>
           ) : (
             <View style={styles.noDataContainer}>
-              <Feather name="bar-chart" size={48} color={theme.textSecondary} />
-              <ThemedText style={[styles.noDataText, { color: theme.textSecondary }]}>
-                {t("exercisesScreen.progressModal.noDataTitle")}
-              </ThemedText>
+              <ThemedText style={styles.noDataText}>{t("exercisesScreen.progressModal.noDataTitle")}</ThemedText>
               <ThemedText style={[styles.noDataSubtext, { color: theme.textSecondary }]}>
                 {t("exercisesScreen.progressModal.noDataSubtitle")}
               </ThemedText>
@@ -1309,8 +1235,8 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: Spacing.lg,
-    height: Spacing.inputHeight,
-    borderRadius: BorderRadius.md,
+    height: 44,
+    borderRadius: BorderRadius.full,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: Spacing.md,
     gap: Spacing.sm,
@@ -1324,13 +1250,15 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     paddingVertical: Spacing.xs,
   },
   filterChip: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
+    height: 32,
+    justifyContent: "center",
+    paddingHorizontal: 14,
     borderRadius: BorderRadius.full,
   },
   filterChipText: {
     fontSize: 14,
-    fontWeight: "500",
+    lineHeight: 18,
+    fontWeight: "600",
   },
   exerciseCount: {
     marginTop: Spacing.lg,
@@ -1496,6 +1424,123 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   apiResultMeta: {
     fontSize: 13,
+  },
+  historyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    marginBottom: Spacing.xl,
+  },
+  historyThumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: c.backgroundSecondary,
+  },
+  historyTitle: {
+    fontSize: 20,
+    lineHeight: 25,
+    fontFamily: "Oswald_600SemiBold",
+  },
+  historyClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  historyOverline: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  historyBest: {
+    marginTop: 6,
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+    letterSpacing: -0.5,
+    color: c.chalk,
+  },
+  historyBestMeta: {
+    marginTop: 2,
+    fontSize: 14,
+  },
+  historyPanel: {
+    padding: Spacing.lg,
+    overflow: "hidden",
+  },
+  historyChartHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  historyDelta: {
+    fontSize: 13,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+  },
+  historyChart: {
+    height: 112,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  historyBarSlot: {
+    flex: 1,
+    height: "100%",
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  historyBar: {
+    width: "100%",
+    maxWidth: 16,
+    borderRadius: 4,
+  },
+  historyChartAxis: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: Spacing.sm,
+  },
+  historyAxisText: {
+    fontSize: 12,
+  },
+  historyStrip: {
+    flexDirection: "row",
+    paddingVertical: Spacing.lg,
+    overflow: "hidden",
+  },
+  historyStripCell: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+  },
+  historyStripValue: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontFamily: "IBMPlexMono_500Medium",
+    color: c.chalk,
+  },
+  historyStripLabel: {
+    fontSize: 12,
+  },
+  historyRow: {
+    paddingVertical: Spacing.md,
+    gap: 4,
+  },
+  historyRowDate: {
+    fontSize: 13,
+  },
+  historyRowSets: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
   },
   progressModalContent: {
     borderTopLeftRadius: BorderRadius["2xl"],

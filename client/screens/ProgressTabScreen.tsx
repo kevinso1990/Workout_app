@@ -66,18 +66,20 @@ export default function ProgressTabScreen() {
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
+    // Pill-shaped like every other switch in the app (Kurz/Lang, filters).
     segmented: {
       flexDirection: "row",
       backgroundColor: c.well,
-      borderRadius: BorderRadius.md,
+      borderRadius: BorderRadius.full,
       padding: 3,
       gap: 3,
       marginBottom: Spacing.lg,
     },
     segment: {
       flex: 1,
-      paddingVertical: Spacing.sm,
-      borderRadius: BorderRadius.sm,
+      height: 34,
+      justifyContent: "center",
+      borderRadius: BorderRadius.full,
       alignItems: "center",
     },
     segmentActive: {

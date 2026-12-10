@@ -194,12 +194,11 @@ const makeStyles = (c: Palette) =>
   StyleSheet.create({
     // A question, not a thing you own: a quiet notice on the darker ground,
     // so it doesn't wear the same box as Today, the week and the plans.
+    // Lives inside the suggestions panel now, which draws its own edge: the
+    // bottom rule left a stray line above the panel's border.
     card: {
-      paddingBottom: Spacing.md,
-      marginBottom: Spacing.md,
+      paddingBottom: Spacing.lg,
       gap: Spacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.hairline,
     },
     header: {
       flexDirection: "row",

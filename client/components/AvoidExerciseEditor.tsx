@@ -43,7 +43,7 @@ export function AvoidExerciseEditor({ value, onChange }: Props) {
 
   return (
     <View>
-      <View style={[styles.inputRow, { borderColor: theme.controlOutline, backgroundColor: theme.ironElevated2 }]}>
+      <View style={[styles.inputRow, { borderColor: theme.hairline, backgroundColor: theme.well }]}>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -95,9 +95,10 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    borderWidth: 1.5,
-    borderRadius: BorderRadius.md,
-    paddingLeft: Spacing.md,
+    // Same well as the exercise search: a 1.5 pt outline read as an error state.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: BorderRadius.full,
+    paddingLeft: Spacing.lg,
     paddingRight: Spacing.xs,
     paddingVertical: Spacing.xs,
     gap: Spacing.sm,
@@ -106,7 +107,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   addBtn: {
     width: 36,
     height: 36,
-    borderRadius: BorderRadius.sm,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },

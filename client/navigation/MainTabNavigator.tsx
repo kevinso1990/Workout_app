@@ -163,7 +163,8 @@ export default function MainTabNavigator() {
           component={ExercisesScreen}
           options={{
             title: t("nav.exercises"),
-            headerTitle: () => <HeaderTitle brand />,
+            // The wordmark stays on home; every other tab says where you are.
+            headerTitle: () => <HeaderTitle title={t("nav.exercises")} />,
             headerTitleAlign: "center",
             tabBarIcon: ({ color, focused }) => (
               <TabBarIcon name="search" color={color} focused={focused} />
@@ -178,7 +179,8 @@ export default function MainTabNavigator() {
           component={ProgressTabScreen}
           options={{
             title: t("nav.progress"),
-            headerTitle: () => <HeaderTitle brand />,
+            // The wordmark stays on home; every other tab says where you are.
+            headerTitle: () => <HeaderTitle title={t("nav.progress")} />,
             headerTitleAlign: "center",
             tabBarIcon: ({ color, focused }) => (
               <TabBarIcon name="trending-up" color={color} focused={focused} />
@@ -193,7 +195,8 @@ export default function MainTabNavigator() {
           component={ProfileScreen}
           options={{
             title: t("nav.profile"),
-            headerTitle: () => <HeaderTitle brand />,
+            // The wordmark stays on home; every other tab says where you are.
+            headerTitle: () => <HeaderTitle title={t("nav.profile")} />,
             headerTitleAlign: "center",
             tabBarIcon: ({ color, focused }) => (
               <TabBarIcon name="user" color={color} focused={focused} />

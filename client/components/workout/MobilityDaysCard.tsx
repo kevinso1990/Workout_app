@@ -69,9 +69,6 @@ export function MobilityDaysCard({
       <PanelFill />
       {/* Same header as the sport-days card it sits under in the profile. */}
       <View style={styles.titleRow}>
-        <View style={[styles.iconTile, { backgroundColor: theme.chipIdle }]}>
-          <Feather name="wind" size={20} color={theme.text} />
-        </View>
         <View style={styles.titleCol}>
           <ThemedText style={styles.title}>{t("mobility.daysTitle")}</ThemedText>
           <ThemedText style={[styles.hint, { color: theme.textSecondary }]}>
@@ -90,7 +87,7 @@ export function MobilityDaysCard({
                 styles.day,
                 on
                   ? { backgroundColor: theme.primary, borderColor: theme.primary }
-                  : { borderColor: theme.controlOutline },
+                  : { backgroundColor: theme.chipIdle, borderColor: "transparent" },
               ]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
@@ -145,8 +142,9 @@ const makeStyles = (c: Palette) =>
     },
     day: {
       flex: 1,
-      height: 44,
-      borderRadius: 12,
+      maxWidth: 42,
+      aspectRatio: 1,
+      borderRadius: 999,
       borderWidth: 1,
       alignItems: "center",
       justifyContent: "center",
@@ -157,5 +155,6 @@ const makeStyles = (c: Palette) =>
     },
     hint: {
       fontSize: 13,
+      lineHeight: 18,
     },
   });

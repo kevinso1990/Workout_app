@@ -256,8 +256,8 @@ export function TodayCard({
               not logged: no button, no prompt. The next session below stays
               the thing to act on. */}
           {nextShown ? (
-            <View style={[styles.sessionRow, { borderTopColor: theme.hairline }]} testID="row-today-next">
-              <View style={styles.statusText}>
+            <View style={[styles.nextBlock, { borderTopColor: theme.hairline }]} testID="row-today-next">
+              <View>
                 {/* The weekday joins the overline with the session's plan
                     colour as a dot — a 40 pt coloured disc pushed the whole
                     block right and out-weighed the session name. */}
@@ -281,24 +281,24 @@ export function TodayCard({
                 <ThemedText style={[styles.heroMeta, { color: theme.textSecondary }]} numberOfLines={1}>
                   {exercises(nextShown)}
                 </ThemedText>
-                {nextChoice.variant ? (
-                  <View style={styles.nextToggle}>
-                    {lengthToggle(nextChoice, setPickedNextIndex, "toggle-next-length")}
-                  </View>
-                ) : null}
               </View>
-              {/* Also on mobility days: switching to the long session for
-                  tomorrow was pointless when it couldn't be started. */}
-              <Pressable
-                onPress={() => void start(nextShown)}
-                style={[styles.smallBtn, { borderColor: theme.controlOutline }]}
-                accessibilityRole="button"
-                testID="button-today-start-next"
-              >
-                <ThemedText style={[styles.smallBtnText, { color: theme.text }]}>
-                  {t("plans.today.startEarly")}
-                </ThemedText>
-              </Pressable>
+              {/* Both controls on one line under the text: the toggle wedged
+                  under the meta and the button beside it made three ragged
+                  columns. Also on mobility days: switching to the long
+                  session for tomorrow was pointless if it couldn't start. */}
+              <View style={styles.nextActions}>
+                {nextChoice.variant ? lengthToggle(nextChoice, setPickedNextIndex, "toggle-next-length") : <View />}
+                <Pressable
+                  onPress={() => void start(nextShown)}
+                  style={[styles.smallBtn, { borderColor: theme.controlOutline }]}
+                  accessibilityRole="button"
+                  testID="button-today-start-next"
+                >
+                  <ThemedText style={[styles.smallBtnText, { color: theme.text }]}>
+                    {t("plans.today.startEarly")}
+                  </ThemedText>
+                </Pressable>
+              </View>
             </View>
           ) : null}
         </>
@@ -426,6 +426,18 @@ const makeStyles = (c: Palette) =>
     mobilityTitle: {
       fontSize: 15,
       fontWeight: "700",
+    },
+    nextBlock: {
+      gap: Spacing.md,
+      marginTop: Spacing.sm,
+      paddingTop: Spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    nextActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: Spacing.md,
     },
     overlineRow: {
       flexDirection: "row",

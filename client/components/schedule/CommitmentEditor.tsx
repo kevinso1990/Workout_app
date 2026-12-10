@@ -95,7 +95,7 @@ export function CommitmentEditor({
               testID={`${testIDPrefix}-day-${d}`}
               style={[
                 styles.dayPill,
-                { backgroundColor: theme.backgroundSecondary, borderColor: theme.border },
+                { backgroundColor: theme.chipIdle, borderColor: "transparent" },
                 c && { backgroundColor: theme.primary, borderColor: theme.primary },
                 isPicking && { borderColor: theme.primary, borderWidth: 2 },
               ]}
@@ -149,12 +149,16 @@ export function CommitmentEditor({
 
 const makeStyles = (c: Palette) => StyleSheet.create({
   weekRow: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  // Round day toggles, as the mobility days and the week strip: seven
+  // outlined squares per row read as a form, not a week.
   dayPill: {
     flex: 1,
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
+    maxWidth: 42,
+    aspectRatio: 1,
+    borderRadius: 999,
     borderWidth: 1,
     alignItems: "center",
+    justifyContent: "center",
   },
   dayPillText: { fontSize: 13, fontWeight: "600" },
   sportGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, marginTop: Spacing.lg },

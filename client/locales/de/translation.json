@@ -999,7 +999,15 @@
       "sets_one": "{{count}} Satz",
       "sets_other": "{{count}} Sätze",
       "noDataTitle": "Noch keine Trainingsdaten",
-      "noDataSubtitle": "Absolviere ein Training mit dieser Übung, um deinen Fortschritt zu sehen"
+      "noDataSubtitle": "Absolviere ein Training mit dieser Übung, um deinen Fortschritt zu sehen",
+      "bestSet": "Bester Satz",
+      "e1rmTitle": "Geschätztes 1RM",
+      "repsTitle": "Beste Wdh. pro Einheit",
+      "e1rmLine": "≈ {{kg}} kg 1RM · {{date}}",
+      "since": "{{delta}} seit {{date}}",
+      "history": "Verlauf",
+      "setsLabel": "Sätze",
+      "volumeLabel": "Volumen"
     }
   },
   "exercises": {

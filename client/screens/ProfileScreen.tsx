@@ -167,7 +167,6 @@ function BodyStatsCard({
         </View>
       ) : (
         <View style={styles.bodyStatsEmpty}>
-          <Feather name="activity" size={24} color={theme.textSecondary} />
           <ThemedText style={[styles.bodyStatsEmptyText, { color: theme.textSecondary }]}>
             {t("profile.bodyStatsEmpty")}
           </ThemedText>
@@ -316,11 +315,6 @@ function ThemeToggleCard() {
     >
       <PanelFill />
       <View style={styles.themeCardHeader}>
-        <View
-          style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}
-        >
-          <Feather name="monitor" size={20} color={theme.primary} />
-        </View>
         <ThemedText style={styles.themeCardTitle}>{t("profile.appearance")}</ThemedText>
       </View>
       <View style={styles.themeSegments}>
@@ -336,17 +330,12 @@ function ThemeToggleCard() {
               style={[
                 styles.themeSegment,
                 {
-                  backgroundColor: isActive ? theme.chalk : theme.backgroundSecondary,
-                  borderColor: isActive ? theme.chalk : theme.border,
+                  backgroundColor: isActive ? theme.chalk : theme.chipIdle,
+                  borderColor: "transparent",
                 },
               ]}
               testID={`button-theme-${value}`}
             >
-              <Feather
-                name={icon}
-                size={18}
-                color={isActive ? theme.onChalk : theme.textSecondary}
-              />
               <ThemedText
                 style={[
                   styles.themeSegmentLabel,
@@ -380,11 +369,6 @@ function LanguageToggleCard() {
     >
       <PanelFill />
       <View style={styles.themeCardHeader}>
-        <View
-          style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}
-        >
-          <Feather name="globe" size={20} color={theme.primary} />
-        </View>
         <ThemedText style={styles.themeCardTitle}>{t("profile.language")}</ThemedText>
       </View>
       <View style={styles.themeSegments}>
@@ -400,8 +384,8 @@ function LanguageToggleCard() {
               style={[
                 styles.themeSegment,
                 {
-                  backgroundColor: isActive ? theme.chalk : theme.backgroundSecondary,
-                  borderColor: isActive ? theme.chalk : theme.border,
+                  backgroundColor: isActive ? theme.chalk : theme.chipIdle,
+                  borderColor: "transparent",
                 },
               ]}
               testID={`button-language-${code}`}
@@ -446,9 +430,6 @@ function FitnessLevelCard({
     >
       <PanelFill />
       <View style={styles.prefsCardHeader}>
-        <View style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}>
-          <Feather name="trending-up" size={20} color={theme.primary} />
-        </View>
         <ThemedText style={styles.prefsCardTitle}>{t("profile.fitnessLevel")}</ThemedText>
       </View>
       <View style={styles.fitnessLevelOptions}>
@@ -464,22 +445,20 @@ function FitnessLevelCard({
               style={[
                 styles.fitnessLevelOption,
                 {
-                  backgroundColor: isActive ? theme.chalk : theme.backgroundSecondary,
-                  borderColor: isActive ? theme.chalk : theme.border,
+                  backgroundColor: isActive ? theme.chalk : theme.chipIdle,
+                  borderColor: "transparent",
                 },
               ]}
               testID={`button-fitness-level-${id}`}
             >
-              <Feather
-                name={icon}
-                size={16}
-                color={isActive ? theme.onChalk : theme.textSecondary}
-              />
               <ThemedText
                 style={[
                   styles.fitnessLevelLabel,
                   { color: isActive ? theme.onChalk : theme.textSecondary },
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {t(labelKey)}
               </ThemedText>
@@ -526,9 +505,6 @@ function AvoidExercisesCard({
     >
       <PanelFill />
       <View style={styles.prefsCardHeader}>
-        <View style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}>
-          <Feather name="slash" size={18} color={theme.primary} />
-        </View>
         <ThemedText style={styles.prefsCardTitle}>
           {t("profile.avoidExercises", { defaultValue: "Übungen vermeiden" })}
         </ThemedText>
@@ -556,9 +532,6 @@ function EquipmentCard({
     >
       <PanelFill />
       <View style={styles.prefsCardHeader}>
-        <View style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}>
-          <Feather name="tool" size={20} color={theme.primary} />
-        </View>
         <ThemedText style={styles.prefsCardTitle}>{t("profile.equipment")}</ThemedText>
       </View>
       <View style={styles.equipmentOptions}>
@@ -575,22 +548,20 @@ function EquipmentCard({
               style={[
                 styles.equipmentOption,
                 {
-                  backgroundColor: isActive ? theme.chalk : theme.backgroundSecondary,
-                  borderColor: isActive ? theme.chalk : theme.border,
+                  backgroundColor: isActive ? theme.chalk : theme.chipIdle,
+                  borderColor: "transparent",
                 },
               ]}
               testID={`button-equipment-${id}`}
             >
-              {mciIcon ? (
-                <MaterialCommunityIcons name={mciIcon} size={18} color={iconColor} />
-              ) : (
-                <Feather name={icon} size={16} color={iconColor} />
-              )}
               <ThemedText
                 style={[
                   styles.fitnessLevelLabel,
                   { color: isActive ? theme.onChalk : theme.textSecondary },
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {t(labelKey)}
               </ThemedText>
@@ -715,9 +686,6 @@ function CloudBackupCard() {
     >
       <PanelFill />
       <View style={styles.prefsCardHeader}>
-        <View style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}>
-          <Feather name="cloud" size={20} color={theme.primary} />
-        </View>
         <ThemedText style={styles.prefsCardTitle}>{t("profile.cloudBackupTitle")}</ThemedText>
       </View>
 
@@ -1087,14 +1055,18 @@ export default function ProfileScreen() {
         entering={FadeInDown.duration(400)}
         style={styles.profileHeader}
       >
-        <BrandMark size={64} style={styles.avatar} />
-        <ThemedText style={styles.greeting}>{t("profile.greeting")}</ThemedText>
-        <ThemedText style={[styles.statsText, { color: theme.textSecondary }]}>
-          {t("profile.statsSummary", {
-            plansLabel: t("profile.plansCreated", { count: stats.plans }),
-            workoutsLabel: t("profile.workoutsCompleted", { count: stats.workouts }),
-          })}
-        </ThemedText>
+        {/* A compact row, as in iOS settings: the centred 64 pt logo and
+            name took a third of the screen before any setting. */}
+        <BrandMark size={48} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <ThemedText style={styles.greeting} numberOfLines={1}>{t("profile.greeting")}</ThemedText>
+          <ThemedText style={[styles.statsText, { color: theme.textSecondary }]} numberOfLines={1}>
+            {t("profile.statsSummary", {
+              plansLabel: t("profile.plansCreated", { count: stats.plans }),
+              workoutsLabel: t("profile.workoutsCompleted", { count: stats.workouts }),
+            })}
+          </ThemedText>
+        </View>
       </Animated.View>
 
       {/* Sport days and mobility days answer the same question — "what's
@@ -1111,9 +1083,6 @@ export default function ProfileScreen() {
       >
         <PanelFill />
         <View style={styles.commitmentsHeader}>
-          <View style={[styles.settingsIcon, styles.settingsIconFlush, { backgroundColor: theme.chipIdle }]}>
-            <Feather name="calendar" size={20} color={theme.text} />
-          </View>
           <View style={styles.reminderInfo}>
             <ThemedText style={styles.reminderTitle}>
               {t("profile.commitments.title", { defaultValue: "Sport außerhalb des Gyms" })}
@@ -1159,9 +1128,6 @@ export default function ProfileScreen() {
         style={[styles.restTimerCard, panelFrame(theme)]}
       >
         <PanelFill />
-        <View style={[styles.settingsIcon, { backgroundColor: theme.primary + "15" }]}>
-          <Feather name="clock" size={20} color={theme.primary} />
-        </View>
         <View style={styles.reminderInfo}>
           <ThemedText style={styles.reminderTitle}>{t("profile.restTimer")}</ThemedText>
           <ThemedText style={[styles.reminderSubtitle, { color: theme.textSecondary }]}>
@@ -1317,19 +1283,20 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   profileHeader: {
-    flexDirection: "column",
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: Spacing["2xl"],
+    gap: Spacing.md,
+    marginBottom: Spacing.lg,
   },
   avatar: {
     // Size/radius come from BrandMark itself — only spacing belongs here.
     marginBottom: 16,
   },
   greeting: {
-    fontSize: 22,
+    fontSize: 18,
+    lineHeight: 23,
     fontWeight: "700",
     fontFamily: "Archivo_700Bold",
-    marginBottom: Spacing.xs,
   },
   statsText: {
     fontSize: 14,
@@ -1421,6 +1388,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   },
   reminderSubtitle: {
     fontSize: 13,
+    lineHeight: 18,
     marginTop: 2,
   },
   themeCard: {
@@ -1443,17 +1411,18 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     flexDirection: "row",
     gap: Spacing.sm,
   },
+  // Pill options like every other choice in the app; the tall outlined
+  // tiles with an icon over a 12 pt label looked like a form.
   themeSegment: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
+    height: 40,
+    borderRadius: BorderRadius.full,
     borderWidth: 1,
-    gap: Spacing.xs,
   },
   themeSegmentLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
     fontFamily: "Archivo_600SemiBold",
   },
@@ -1486,10 +1455,10 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
+    height: 40,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: BorderRadius.full,
     borderWidth: 1,
-    gap: Spacing.xs,
   },
   cloudStatus: {
     fontSize: 14,
@@ -1567,24 +1536,22 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     gap: Spacing.sm,
   },
   equipmentOption: {
-    width: "47%",
-    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
+    height: 40,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.full,
     borderWidth: 1,
-    gap: Spacing.sm,
   },
   fitnessLevelLabel: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: "600",
     fontFamily: "Archivo_600SemiBold",
     textAlign: "center",
   },
   bodyStatsCard: {
-    marginTop: Spacing.xl,
+    marginTop: Spacing.md,
     padding: Spacing.lg,
     borderRadius: BorderRadius.lg,
     borderWidth: 1,
@@ -1640,14 +1607,14 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
+  // One hint line under the title, like the cards above — the centred icon
+  // and padding made an empty card the tallest thing on the screen.
   bodyStatsEmpty: {
-    alignItems: "center",
-    gap: Spacing.sm,
-    paddingVertical: Spacing.md,
+    paddingTop: Spacing.xs,
   },
   bodyStatsEmptyText: {
     fontSize: 13,
-    textAlign: "center",
+    lineHeight: 18,
   },
   measurementModalOverlay: {
     flex: 1,

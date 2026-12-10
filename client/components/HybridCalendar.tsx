@@ -173,17 +173,18 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   cellSlot: {
     width: "14.28%",
     aspectRatio: 1,
-    padding: 2.5,
+    padding: 4,
   },
+  // A plain number on an untrained day; only days with training get a
+  // shape. 35 grey tiles made the five trained days hard to find.
   cell: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: BorderRadius.sm,
-    backgroundColor: c.chipIdle,
-    borderWidth: 1,
+    borderRadius: 999,
+    borderWidth: 1.5,
     borderColor: "transparent",
-    gap: 3,
+    gap: 2,
   },
   cellOutside: {
     backgroundColor: "transparent",
@@ -192,7 +193,7 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     backgroundColor: c.primary,
   },
   cellCardio: {
-    borderColor: c.hairlineStrong,
+    borderColor: c.chalkDim,
   },
   // Today is "now": edged in the signal colour.
   cellToday: {
@@ -206,8 +207,9 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     opacity: 0.75,
   },
   dayNum: {
-    fontSize: 14,
-    fontFamily: FontFamily.mono,
+    fontSize: 15,
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
     color: c.chalk,
   },
   dayNumOutside: {
@@ -237,18 +239,17 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     gap: 6,
   },
   legendSwatchTrained: {
-    width: 14,
-    height: 14,
-    borderRadius: 4,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: c.primary,
   },
   legendSwatchCardio: {
-    width: 14,
-    height: 14,
-    borderRadius: 4,
-    backgroundColor: c.chipIdle,
-    borderWidth: 1,
-    borderColor: c.hairlineStrong,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: c.chalkDim,
     alignItems: "center",
     justifyContent: "flex-end",
     paddingBottom: 2,

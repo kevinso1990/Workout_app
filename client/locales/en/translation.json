@@ -268,7 +268,15 @@
       "sets_one": "{{count}} set",
       "sets_other": "{{count}} sets",
       "noDataTitle": "No workout data yet",
-      "noDataSubtitle": "Complete a workout with this exercise to see your progress"
+      "noDataSubtitle": "Complete a workout with this exercise to see your progress",
+      "bestSet": "Best set",
+      "e1rmTitle": "Estimated 1RM",
+      "repsTitle": "Best reps per session",
+      "e1rmLine": "≈ {{kg}} kg 1RM · {{date}}",
+      "since": "{{delta}} since {{date}}",
+      "history": "History",
+      "setsLabel": "Sets",
+      "volumeLabel": "Volume"
     }
   },
   "exercises": {

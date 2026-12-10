@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   title: {
-    fontSize: 17,
+    fontSize: 19,
     fontFamily: FontFamily.displaySemi,
     textTransform: "uppercase",
     letterSpacing: 0.4,

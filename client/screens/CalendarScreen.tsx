@@ -19,7 +19,6 @@ import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "@/components/ThemedText";
 import { HybridCalendar } from "@/components/HybridCalendar";
-import { CreatePlanFab } from "@/components/CreatePlanFab";
 import { ActivityIcon } from "@/components/schedule/activityIcons";
 import { Spacing, BorderRadius, Colors, FontFamily } from "@/constants/theme";
 import type { Palette } from "@/constants/palettes";
@@ -341,28 +340,24 @@ export default function CalendarScreen({ header }: { header?: React.ReactNode } 
               </Pressable>
             </View>
 
-            <View style={styles.statsRow}>
-              <View style={styles.statCard}>
-                <PanelFill radius={16} />
-                <ThemedText style={styles.statValue}>{monthStats.strength}</ThemedText>
-                <ThemedText style={styles.statLabel}>
-                  {t("calendar.statStrength", { defaultValue: "Kraft" })}
-                </ThemedText>
-              </View>
-              <View style={styles.statCard}>
-                <PanelFill radius={16} />
-                <ThemedText style={styles.statValue}>{monthStats.cardio}</ThemedText>
-                <ThemedText style={styles.statLabel}>
-                  {t("calendar.statCardio", { defaultValue: "Cardio" })}
-                </ThemedText>
-              </View>
-              <View style={styles.statCard}>
-                <PanelFill radius={16} />
-                <ThemedText style={styles.statValue}>{monthStats.activeDays}</ThemedText>
-                <ThemedText style={styles.statLabel}>
-                  {t("calendar.statActiveDays", { defaultValue: "Aktive Tage" })}
-                </ThemedText>
-              </View>
+            {/* One strip, as on the overview; cardio only when there was some. */}
+            <View style={styles.statsStrip}>
+              <PanelFill radius={16} />
+              {[
+                [monthStats.strength, t("calendar.statStrength", { defaultValue: "Kraft" })],
+                ...(monthStats.cardio > 0
+                  ? [[monthStats.cardio, t("calendar.statCardio", { defaultValue: "Cardio" })]]
+                  : []),
+                [monthStats.activeDays, t("calendar.statActiveDays", { defaultValue: "Aktive Tage" })],
+              ].map(([value, label], i) => (
+                <View
+                  key={String(label)}
+                  style={[styles.statCell, i > 0 && styles.statCellDivider]}
+                >
+                  <ThemedText style={styles.statValue}>{value}</ThemedText>
+                  <ThemedText style={styles.statLabel}>{label}</ThemedText>
+                </View>
+              ))}
             </View>
 
             <HybridCalendar
@@ -376,7 +371,8 @@ export default function CalendarScreen({ header }: { header?: React.ReactNode } 
         )}
       </ScrollView>
 
-      <CreatePlanFab />
+      {/* No floating +: plans start from the + on home, and a day's sheet
+          logs cardio for that day. */}
 
       <Modal
         visible={dayModalVisible}
@@ -517,28 +513,31 @@ const makeStyles = (c: Palette) => StyleSheet.create({
   sessionCopy: { flex: 1 },
   weekSessionTitle: { fontSize: 15, fontWeight: "600" },
   weekSessionMeta: { fontSize: 12, color: c.chalkDim, marginTop: 1 },
-  statsRow: {
+  statsStrip: {
     flexDirection: "row",
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-  },
-  statCard: {
-    flex: 1,
     ...panelFrame(c, 16),
     paddingVertical: Spacing.md,
+    marginBottom: Spacing.md,
+    overflow: "hidden",
+  },
+  statCell: {
+    flex: 1,
     alignItems: "center",
     gap: 2,
   },
+  statCellDivider: {
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: c.hairline,
+  },
   statValue: {
-    fontSize: 22,
-    fontFamily: FontFamily.display,
+    fontSize: 20,
+    lineHeight: 26,
+    fontFamily: "IBMPlexMono_500Medium",
     color: c.chalk,
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 12,
     color: c.chalkDim,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   statChip: {
     flex: 1,
