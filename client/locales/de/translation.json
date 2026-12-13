@@ -331,7 +331,11 @@
       "dayB": "Tag B – Ganzkörper",
       "mobility": "Mobility",
       "warmup": "5 Min Rudergerät · 10 Hip Hinges · 10 Band Pull-Aparts"
-    }
+    },
+    "aiUnavailableTitle": "KI gerade nicht erreichbar",
+    "aiUnavailableMessage": "Dein Plan konnte gerade nicht von der KI gelesen werden. Mehrere Trainingstage, Supersätze und Rotation werden ohne KI nicht erkannt. Versuch es später noch einmal.",
+    "aiUnavailableLater": "Später erneut",
+    "aiUnavailableReview": "Trotzdem ansehen"
   },
   "aiCoach": {
     "askButton": "🤖 AI Coach fragen",

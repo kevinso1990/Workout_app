@@ -438,7 +438,11 @@
       "dayB": "Day B – Full body",
       "mobility": "Mobility",
       "warmup": "5 min rower · 10 hip hinges · 10 band pull-aparts"
-    }
+    },
+    "aiUnavailableTitle": "AI unavailable right now",
+    "aiUnavailableMessage": "The AI couldn't read your plan right now. Without it, multiple training days, supersets and rotation aren't recognised. Please try again later.",
+    "aiUnavailableLater": "Try later",
+    "aiUnavailableReview": "Review anyway"
   },
   "aiCoach": {
     "askButton": "🤖 Ask AI Coach",

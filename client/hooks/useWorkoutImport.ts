@@ -32,7 +32,7 @@ import {
 import { track } from "@/lib/analytics";
 
 export { ImportRequestError } from "@/hooks/importRequestError";
-export { formatImportFailure } from "@/hooks/importRequestError";
+export { formatImportFailure, isAiQuotaFailure } from "@/hooks/importRequestError";
 
 // v=2: the app understands mobility/cardio days, supersets and the schedule.
 const IMPORT_PATH = "/api/import-workout?v=2";
@@ -106,6 +106,11 @@ export interface ImportedWorkoutPlan {
   avoidExercises?: string[];
   /** Weekdays / rotation the plan itself prescribes. */
   schedule?: ImportedSchedule;
+  /**
+   * "text_parser": the AI was unavailable (quota, no key) and the server fell
+   * back to line splitting. Fine for a short list, wrong for a multi-day PDF.
+   */
+  importSource?: string;
 }
 
 export interface PickedImage {

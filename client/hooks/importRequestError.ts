@@ -11,8 +11,7 @@ export class ImportRequestError extends Error {
     responseBodyPreview?: string | null;
     url: string;
   }) {
-    const body =
-      params.responseBodyPreview?.trim().slice(0, 100) ?? null;
+    const body = params.responseBodyPreview?.trim().slice(0, 100) ?? null;
     const statusLabel =
       params.statusCode != null ? String(params.statusCode) : "Network";
     const message = `Import Error: [${statusLabel}] | Message: ${params.nativeMessage}${
@@ -27,7 +26,27 @@ export class ImportRequestError extends Error {
   }
 }
 
-export function formatImportFailure(e: unknown, fallback = "Unknown import failure"): string {
+/** True when the server's AI budget ran out, as opposed to a real error. */
+export function isAiQuotaFailure(e: unknown): boolean {
+  const raw =
+    e instanceof ImportRequestError
+      ? `${e.nativeMessage} ${e.responseBodyPreview ?? ""}`
+      : e instanceof Error
+        ? e.message
+        : "";
+  const lower = raw.toLowerCase();
+  return (
+    lower.includes("prepayment credits") ||
+    lower.includes("ki-kontingent") ||
+    (lower.includes("credit") && lower.includes("depleted")) ||
+    lower.includes("all gemini models failed")
+  );
+}
+
+export function formatImportFailure(
+  e: unknown,
+  fallback = "Unknown import failure",
+): string {
   const raw =
     e instanceof ImportRequestError
       ? e.nativeMessage || e.message
@@ -50,6 +69,7 @@ export function formatImportFailure(e: unknown, fallback = "Unknown import failu
   }
 
   if (e instanceof ImportRequestError) return e.message;
-  if (e instanceof Error) return `Import Error: [Network] | Message: ${e.message}`;
+  if (e instanceof Error)
+    return `Import Error: [Network] | Message: ${e.message}`;
   return `Import Error: [Network] | Message: ${fallback}`;
 }
