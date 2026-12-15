@@ -161,23 +161,19 @@ export async function signInWithApple(): Promise<string | null> {
   let credential: Awaited<ReturnType<typeof AppleAuthentication.signInAsync>>;
   try {
     credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [
-        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-        AppleAuthentication.AppleAuthenticationScope.EMAIL,
-      ],
+      // Email only: the app never shows a name, so asking for one would be
+      // data we'd have to declare in the App Store privacy label for nothing.
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
     });
   } catch (err) {
     if ((err as { code?: string }).code === "ERR_REQUEST_CANCELED") return null;
     throw err;
   }
   if (!credential.identityToken) throw new Error("Apple returned no identity token");
-  const name = [credential.fullName?.givenName, credential.fullName?.familyName]
-    .filter(Boolean)
-    .join(" ");
   const res = await fetch(new URL("/api/auth/apple", getApiUrl()).toString(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id_token: credential.identityToken, name: name || undefined }),
+    body: JSON.stringify({ id_token: credential.identityToken }),
   });
   if (!res.ok) throw new Error(`Apple sign-in failed (${res.status})`);
   return ((await res.json()) as { token: string }).token;
