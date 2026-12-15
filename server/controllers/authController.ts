@@ -45,9 +45,11 @@ export const googleSignIn = asyncHandler(async (req: Request, res: Response) => 
 
 /** POST /api/auth/apple — exchange an Apple identity token for an app JWT. */
 export const appleSignIn = asyncHandler(async (req: Request, res: Response) => {
-  const { id_token, name } = (req.body ?? {}) as AppleAuthBody;
+  // A `name` sent by older builds is ignored on purpose: the app never shows
+  // it, so we don't store it (keeps it out of the App Store privacy label).
+  const { id_token } = (req.body ?? {}) as AppleAuthBody;
   if (!id_token) throw new AppError(400, "id_token is required");
-  res.json(await authService.signInWithApple(id_token, name));
+  res.json(await authService.signInWithApple(id_token));
 });
 
 /** POST /api/auth/refresh — new token for an expired but validly signed one. */
