@@ -201,3 +201,9 @@ REAL = [
     "extra_ok_global": ["treppe", "stair"],
   },
 ]
+
+# Plans that must not be committed (e.g. a user's own plan) live outside the
+# repo; PRIVATE_PLANS=/path/to/private_plans.py adds them (it defines PLANS).
+import os as _os, runpy as _runpy
+if _os.environ.get("PRIVATE_PLANS"):
+    REAL += _runpy.run_path(_os.environ["PRIVATE_PLANS"])["PLANS"]
